@@ -5,7 +5,11 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "vitest run --config vitest.config.cjs"
+    "test": "vitest run --config vitest.config.cjs",
+    "db:migrate": "node migrate.js migrate",
+    "db:migrate:status": "node migrate.js status",
+    "db:migrate:verify": "node migrate.js verify",
+    "db:migrate:baseline": "node migrate.js baseline"
   },
   "keywords": [],
   "author": "Yassen Taha Hussainy Elnasher",
