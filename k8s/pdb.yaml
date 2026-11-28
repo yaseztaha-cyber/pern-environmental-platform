@@ -1,0 +1,23 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: pern-frontend-pdb
+  labels:
+    app: pern
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: pern-frontend
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: pern-backend-pdb
+  labels:
+    app: pern
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: pern-backend

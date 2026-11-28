@@ -1,7 +1,9 @@
 import { useOrganization } from '../lib/organization-context';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useI18n } from '../lib/i18n';
 
 export default function OrganizationSwitcher() {
+  const { t } = useI18n();
   const { currentOrganization, organizations, switchOrganization } = useOrganization();
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -40,7 +42,7 @@ export default function OrganizationSwitcher() {
       {isOpen && (
         <div className="absolute right-0 mt-2 w-72 bg-slate-900 border border-white/10 rounded-2xl shadow-xl z-50">
           <div className="p-3 border-b border-white/10">
-            <div className="text-xs text-slate-400 px-3">Switch Organization</div>
+            <div className="text-xs text-slate-400 px-3">{t('organization.switch', 'Switch Organization')}</div>
           </div>
           
           <div className="py-2">

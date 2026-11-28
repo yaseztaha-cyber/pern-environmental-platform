@@ -1,0 +1,3142 @@
+{
+  "source": "https://previous-runs-api.open-meteo.com/v1/forecast",
+  "model": "ecmwf_ifs025",
+  "hourly": "temperature_2m,temperature_2m_previous_day1,temperature_2m_previous_day7",
+  "coverage_req_hours": 4,
+  "months": [
+    "2024-02",
+    "2024-03",
+    "2024-04",
+    "2024-05",
+    "2024-06",
+    "2024-07",
+    "2024-08",
+    "2024-09",
+    "2024-10",
+    "2024-11",
+    "2024-12",
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12",
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08"
+  ],
+  "fetched_utc": "2026-10-19T18:56:33Z",
+  "files": [
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_30.5",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.0",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_31.5",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.0_32.0",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_30.5",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.0",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_31.5",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_30.5_32.0",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_30.5",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.0",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_31.5",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.0_32.0",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_30.5",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.0",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_31.5",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "grid_31.5_32.0",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HECP",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "station_EGI0000HEPS",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062440",
+      "ym": "2026-08",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-02",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-03",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-04",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-05",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-06",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-07",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-08",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-09",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-10",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-11",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2024-12",
+      "cached": false
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-01",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-02",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-03",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-04",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-05",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-06",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-07",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-08",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-09",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-10",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-11",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2025-12",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2026-01",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2026-02",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2026-03",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2026-04",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2026-05",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2026-06",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2026-07",
+      "cached": true
+    },
+    {
+      "key": "station_EGM00062325",
+      "ym": "2026-08",
+      "cached": true
+    }
+  ]
+}

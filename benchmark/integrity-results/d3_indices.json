@@ -1,0 +1,185 @@
+{
+  "track": "D3-reference-vector-integrity",
+  "fixture": "parity-fixtures/ehi-aqi.json",
+  "runtime_lock_tests": {
+    "backend": "pern-backend __tests__/units|provenance|data-fabric|ehi-aqi-parity via vitest — 4 files / 84 tests PASSED (2026-10-22)",
+    "frontend": "pern-frontend src/__tests__/ehi-aqi-parity.test.ts + units.test.ts via vitest — 2 files / 12 tests PASSED (2026-10-22)"
+  },
+  "checks": [
+    {
+      "name": "aqiPm25 0 -> 0",
+      "pass": true,
+      "detail": "independent repagination = 0"
+    },
+    {
+      "name": "aqiPm25 9 -> 50",
+      "pass": true,
+      "detail": "independent repagination = 50"
+    },
+    {
+      "name": "aqiPm25 9.1 -> 51",
+      "pass": true,
+      "detail": "independent repagination = 51"
+    },
+    {
+      "name": "aqiPm25 12 -> 56",
+      "pass": true,
+      "detail": "independent repagination = 56"
+    },
+    {
+      "name": "aqiPm25 35.4 -> 100",
+      "pass": true,
+      "detail": "independent repagination = 100"
+    },
+    {
+      "name": "aqiPm25 35.5 -> 101",
+      "pass": true,
+      "detail": "independent repagination = 101"
+    },
+    {
+      "name": "aqiPm25 55.4 -> 150",
+      "pass": true,
+      "detail": "independent repagination = 150"
+    },
+    {
+      "name": "aqiPm25 55.5 -> 151",
+      "pass": true,
+      "detail": "independent repagination = 151"
+    },
+    {
+      "name": "aqiPm25 125.4 -> 200",
+      "pass": true,
+      "detail": "independent repagination = 200"
+    },
+    {
+      "name": "aqiPm25 125.5 -> 201",
+      "pass": true,
+      "detail": "independent repagination = 201"
+    },
+    {
+      "name": "aqiPm25 225.4 -> 300",
+      "pass": true,
+      "detail": "independent repagination = 300"
+    },
+    {
+      "name": "aqiPm25 225.5 -> 301",
+      "pass": true,
+      "detail": "independent repagination = 301"
+    },
+    {
+      "name": "aqiPm25 325.4 -> 500",
+      "pass": true,
+      "detail": "independent repagination = 500"
+    },
+    {
+      "name": "aqiPm25 325.5 -> 500",
+      "pass": true,
+      "detail": "independent repagination = 500"
+    },
+    {
+      "name": "aqiPm25 500.4 -> 500",
+      "pass": true,
+      "detail": "independent repagination = 500"
+    },
+    {
+      "name": "aqiPm25 600 -> 500",
+      "pass": true,
+      "detail": "independent repagination = 500"
+    },
+    {
+      "name": "ehiCategory 100 -> Excellent",
+      "pass": true,
+      "detail": "independent mapping = Excellent"
+    },
+    {
+      "name": "ehiCategory 80 -> Excellent",
+      "pass": true,
+      "detail": "independent mapping = Excellent"
+    },
+    {
+      "name": "ehiCategory 79 -> Good",
+      "pass": true,
+      "detail": "independent mapping = Good"
+    },
+    {
+      "name": "ehiCategory 60 -> Good",
+      "pass": true,
+      "detail": "independent mapping = Good"
+    },
+    {
+      "name": "ehiCategory 59 -> Moderate",
+      "pass": true,
+      "detail": "independent mapping = Moderate"
+    },
+    {
+      "name": "ehiCategory 40 -> Moderate",
+      "pass": true,
+      "detail": "independent mapping = Moderate"
+    },
+    {
+      "name": "ehiCategory 39 -> Poor",
+      "pass": true,
+      "detail": "independent mapping = Poor"
+    },
+    {
+      "name": "ehiCategory 20 -> Poor",
+      "pass": true,
+      "detail": "independent mapping = Poor"
+    },
+    {
+      "name": "ehiCategory 19 -> Critical",
+      "pass": true,
+      "detail": "independent mapping = Critical"
+    },
+    {
+      "name": "ehiCategory 0 -> Critical",
+      "pass": true,
+      "detail": "independent mapping = Critical"
+    },
+    {
+      "name": "independent EPA table spot value 25",
+      "pass": true,
+      "detail": "25 ug/m3 -> AQI 81 (expected 81 in the implemented 2024 table)"
+    },
+    {
+      "name": "independent EPA table spot value 40",
+      "pass": true,
+      "detail": "40 ug/m3 -> AQI 112 (expected 112 in the implemented 2024 table)"
+    },
+    {
+      "name": "independent EPA table spot value 150.4",
+      "pass": true,
+      "detail": "150.4 ug/m3 -> AQI 226 (expected 226 in the implemented 2024 table)"
+    },
+    {
+      "name": "independent EPA table spot value 9",
+      "pass": true,
+      "detail": "9 ug/m3 -> AQI 50 (expected 50 in the implemented 2024 table)"
+    }
+  ],
+  "table_provenance_note": {
+    "finding": "Platform PM2.5 AQI table implements the EPA 2024 breakpoints (Good 0-9.0, Moderate 9.1-35.4, USG 35.5-55.4, Unhealthy 55.5-125.4, Very Unhealthy 125.5-225.4, Hazardous 225.5-325.4, capped 500 above). Remediation R-F4 (2026-10-22) replaced the legacy 2012 table previously shipped by the platform.",
+    "citation": "US EPA final rule, 89 FR 16202 (2024-03-06), effective 2024-05-06: PM2.5 annual NAAQS 12.0 -> 9.0 ug/m3; AQI Good upper breakpoint -> 9.0 ug/m3, Unhealthy 55.5-125.4, Very Unhealthy 125.5-225.4, Hazardous 225.5-325.4 (see also AQS AQI breakpoint code tables).",
+    "impact": "None — platform matches the 2024 rule. Traceability example: PM2.5 10 ug/m3 is now Moderate (AQI 53) where the legacy 2012 table printed AQI 42.",
+    "disposition": "Remediated (R-F4): frontend epa-standards.ts, parity fixture aqiPm25 vectors, and this benchmark reimplementation all now agree on the 2024 table; runtime locks re-run green.",
+    "example_vectors": [
+      {
+        "pm25": 10,
+        "epa2024": 53,
+        "legacy2012": 42
+      },
+      {
+        "pm25": 130,
+        "epa2024": 205,
+        "legacy2012": 190
+      },
+      {
+        "pm25": 400,
+        "epa2024": 500,
+        "legacy2012": 420
+      }
+    ]
+  },
+  "regeneration_note": "Regenerated after R-F4 remediation (2026-10-23); the 2026-10-22 pre-R-F4 generation documenting the shipped 2012 table is recorded in benchmark/benchmark-results/run_20261022T121409/report.md (D3 section).",
+  "passed": true
+}

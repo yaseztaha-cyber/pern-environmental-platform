@@ -186,13 +186,9 @@ body {
     0 0 0 4px rgba(0, 212, 170, 0.55) !important;
 }
 
-/* Custom cursor hide on fine pointers */
-@media (pointer: fine) {
-  body.custom-cursor-active,
-  body.custom-cursor-active a,
-  body.custom-cursor-active button {
-    cursor: none;
-  }
+/* Anchor sections clear the sticky nav (JS scrollToId offsets match) */
+section[id] {
+  scroll-margin-top: 92px;
 }
 
 /* Noise overlay */

@@ -2,6 +2,7 @@ import { Gauge } from "lucide-react";
 import { ERISpheres } from "../three/ERISpheres";
 import { eriValidation } from "../../data/content";
 import { GlassCard } from "../ui/GlassCard";
+import { LazyMount } from "../ui/LazyMount";
 import { SectionHeader } from "../ui/SectionHeader";
 import { SectionReveal } from "../ui/SectionReveal";
 
@@ -26,7 +27,9 @@ export function ERI() {
         </SectionReveal>
 
         <SectionReveal delay={0.1}>
-          <ERISpheres />
+          <LazyMount fallbackHeight={420}>
+            <ERISpheres />
+          </LazyMount>
           <div className="mx-auto mt-2 grid max-w-3xl grid-cols-3 gap-3 text-center text-xs sm:text-sm">
             <div>
               <div className="font-semibold text-emerald-400">Safe</div>

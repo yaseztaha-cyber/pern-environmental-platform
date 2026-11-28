@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { Search, Monitor, Activity, Bell, Shield, FileText, Settings, Sparkles, Map, Database, X } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 
 interface CommandPaletteProps {
   isOpen?: boolean;
@@ -16,16 +17,16 @@ interface CommandItem {
   path: string;
 }
 
-const COMMAND_ITEMS: CommandItem[] = [
-  { id: 'dash', title: 'Live System Dashboard', category: 'Navigation', icon: Activity, path: '/' },
-  { id: 'map', title: 'Map', category: 'Navigation', icon: Map, path: '/map' },
-  { id: 'devices', title: 'Device Fleet & Management', category: 'Devices', icon: Monitor, path: '/devices' },
-  { id: 'virtual', title: 'Virtual Sensor Analytics', category: 'Analytics', icon: Sparkles, path: '/virtual-sensors' },
-  { id: 'alerts', title: 'Alert History & Rules', category: 'Alerts', icon: Bell, path: '/alerts' },
-  { id: 'automation', title: 'Automation Engine', category: 'Automation', icon: Database, path: '/automation' },
-  { id: 'compliance', title: 'Environmental Compliance', category: 'Governance', icon: Shield, path: '/compliance' },
-  { id: 'reports', title: 'Executive Reports', category: 'Reports', icon: FileText, path: '/reports' },
-  { id: 'settings', title: 'System Settings', category: 'Config', icon: Settings, path: '/settings' },
+const COMMAND_DEFS: Array<{ id: string; titleKey: string; titleFb: string; catKey: string; catFb: string; icon: React.ElementType; path: string }> = [
+  { id: 'dash', titleKey: 'commandPalette.cmd.dash', titleFb: 'Live System Dashboard', catKey: 'commandPalette.cat.navigation', catFb: 'Navigation', icon: Activity, path: '/' },
+  { id: 'map', titleKey: 'commandPalette.cmd.map', titleFb: 'Map', catKey: 'commandPalette.cat.navigation', catFb: 'Navigation', icon: Map, path: '/map' },
+  { id: 'devices', titleKey: 'commandPalette.cmd.devices', titleFb: 'Device Fleet & Management', catKey: 'commandPalette.cat.devices', catFb: 'Devices', icon: Monitor, path: '/devices' },
+  { id: 'virtual', titleKey: 'commandPalette.cmd.virtual', titleFb: 'Virtual Sensor Analytics', catKey: 'commandPalette.cat.analytics', catFb: 'Analytics', icon: Sparkles, path: '/virtual-sensors' },
+  { id: 'alerts', titleKey: 'commandPalette.cmd.alerts', titleFb: 'Alert History & Rules', catKey: 'commandPalette.cat.alerts', catFb: 'Alerts', icon: Bell, path: '/alerts' },
+  { id: 'automation', titleKey: 'commandPalette.cmd.automation', titleFb: 'Automation Engine', catKey: 'commandPalette.cat.automation', catFb: 'Automation', icon: Database, path: '/automation' },
+  { id: 'compliance', titleKey: 'commandPalette.cmd.compliance', titleFb: 'Environmental Compliance', catKey: 'commandPalette.cat.governance', catFb: 'Governance', icon: Shield, path: '/compliance' },
+  { id: 'reports', titleKey: 'commandPalette.cmd.reports', titleFb: 'Executive Reports', catKey: 'commandPalette.cat.reports', catFb: 'Reports', icon: FileText, path: '/reports' },
+  { id: 'settings', titleKey: 'commandPalette.cmd.settings', titleFb: 'System Settings', catKey: 'commandPalette.cat.config', catFb: 'Config', icon: Settings, path: '/settings' },
 ];
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen: isOpenProp, onClose: onCloseProp, onNavigate: onNavigateProp }) => {
@@ -33,6 +34,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen: isOpenPr
   const [internalOpen, setInternalOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const navigate = useNavigate();
+  const { t } = useI18n();
 
   const isOpen = isOpenProp !== undefined ? isOpenProp : internalOpen;
   const handleNavigate = onNavigateProp || ((path: string) => navigate(path));
@@ -47,10 +49,25 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen: isOpenPr
     else setInternalOpen(false);
   }, [onCloseProp]);
 
-  const filtered = useMemo(() => (isOpen ? COMMAND_ITEMS.filter(item =>
-    item.title.toLowerCase().includes(query.toLowerCase()) ||
-    item.category.toLowerCase().includes(query.toLowerCase())
-  ) : []), [isOpen, query]);
+  const items: CommandItem[] = useMemo(() => COMMAND_DEFS.map(d => ({
+    id: d.id,
+    title: t(d.titleKey, d.titleFb),
+    category: t(d.catKey, d.catFb),
+    icon: d.icon,
+    path: d.path,
+  })), [t]);
+
+  const filtered = useMemo(() => {
+    if (!isOpen) return [];
+    const q = query.toLowerCase();
+    if (!q) return items;
+    return items.filter((item, i) =>
+      item.title.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q) ||
+      COMMAND_DEFS[i].titleFb.toLowerCase().includes(q) ||
+      COMMAND_DEFS[i].catFb.toLowerCase().includes(q)
+    );
+  }, [isOpen, query, items]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -91,27 +108,28 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen: isOpenPr
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/60 backdrop-blur-sm animate-fadeIn"
+      role="dialog" aria-modal="true" aria-label={t('commandPalette.label', 'Command palette')}
       onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}>
-      <div className="bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl w-full max-w-xl overflow-hidden text-slate-100">
-        <div className="flex items-center px-4 border-b border-slate-800">
-          <Search className="w-5 h-5 text-slate-400 mr-3" />
+      <div className="bg-[var(--bg-1)] border border-[var(--border)] rounded-xl shadow-2xl w-full max-w-xl overflow-hidden text-[var(--text-primary)]">
+        <div className="flex items-center px-4 border-b border-[var(--border)]">
+          <Search className="w-5 h-5 text-[var(--text-disabled)] mr-3 rtl:mr-0 rtl:ml-3" aria-hidden="true" />
           <input
             type="text"
-            className="w-full bg-transparent py-4 text-slate-100 placeholder-slate-500 focus:outline-none text-base"
-            placeholder="Type a command or search... (Esc to cancel)"
+            className="w-full bg-transparent py-4 text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none text-base"
+            placeholder={t('commandPalette.placeholder', 'Type a command or search... (Esc to cancel)')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            autoFocus
+            aria-label={t('commandPalette.label', 'Command palette')}
           />
-          <button onClick={handleClose} className="p-1 hover:bg-slate-800 rounded-lg text-slate-400">
-            <X className="w-5 h-5" />
+          <button onClick={handleClose} aria-label={t('commandPalette.close', 'Close command palette')} className="p-2 hover:bg-[var(--surface-hover)] rounded-lg text-[var(--text-tertiary)]">
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-2">
           {filtered.length === 0 ? (
-            <div className="py-8 text-center text-slate-500 text-sm">
-              No matching commands or pages found.
+            <div className="py-8 text-center text-[var(--text-disabled)] text-sm">
+              {t('commandPalette.noResults', 'No matching commands or pages found.')}
             </div>
           ) : (
             filtered.map((item, idx) => {
@@ -123,23 +141,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen: isOpenPr
                     handleNavigate(item.path);
                     handleClose();
                   }}
-                  className={`w-full flex items-center px-3 py-2.5 rounded-lg transition-colors text-left group ${
-                    idx === selectedIndex ? 'bg-slate-800' : 'hover:bg-slate-800'
+                  className={`w-full flex items-center px-3 py-2.5 rounded-lg transition-colors text-left rtl:text-right group ${
+                    idx === selectedIndex ? 'bg-[var(--surface-hover)]' : 'hover:bg-[var(--surface-hover)]'
                   }`}
                 >
-                  <div className={`p-2 rounded-lg mr-3 ${
-                    idx === selectedIndex ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-emerald-400 group-hover:bg-emerald-500/20'
+                  <div className={`p-2 rounded-lg mr-3 rtl:mr-0 rtl:ml-3 ${
+                    idx === selectedIndex ? 'bg-[var(--emerald-dim)] text-[var(--emerald)]' : 'bg-[var(--surface)] text-[var(--emerald)] group-hover:bg-[var(--emerald-dim)]'
                   }`}>
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="flex-1">
-                    <div className={`text-sm font-medium ${
-                      idx === selectedIndex ? 'text-emerald-300' : 'text-slate-200 group-hover:text-emerald-300'
-                    }`}>
+                    <div className="text-sm font-medium text-[var(--text-primary)]">
                       {item.title}
                     </div>
                   </div>
-                  <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400 group-hover:text-slate-300">
+                  <span className="text-xs px-2 py-0.5 rounded bg-[var(--surface)] text-[var(--text-tertiary)] group-hover:text-[var(--text-secondary)]">
                     {item.category}
                   </span>
                 </button>
@@ -148,8 +164,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen: isOpenPr
           )}
         </div>
 
-        <div className="px-4 py-2 bg-slate-950 border-t border-slate-800 flex justify-between items-center text-xs text-slate-500">
-          <span>Use <kbd className="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">Enter</kbd> to select</span>
+        <div className="px-4 py-2 bg-[var(--bg-0)] border-t border-[var(--border)] flex justify-between items-center text-xs text-[var(--text-disabled)]">
+          <span>{t('commandPalette.hint', 'Use')} <kbd className="px-1.5 py-0.5 bg-[var(--surface)] rounded border border-[var(--border)] text-[var(--text-secondary)]">Enter</kbd> {t('commandPalette.hintSelect', 'to select')}</span>
           <span>PERN Environmental Intelligence</span>
         </div>
       </div>

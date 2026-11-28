@@ -11,6 +11,10 @@ const nasaFirms = require('../services/sources/nasa-firms-source');
 const sentinel5p = require('../services/sources/sentinel5p-source');
 const satelliteEngine = require('../services/satellite-engine');
 
+// F-19: make every adapter test hermetic — no live HTTP from the suite.
+// Adapters must degrade through their documented fallback paths instead.
+const offlineFetch = () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline (hermetic test)')));
+
 describe('Data Normalizer', () => {
   it('should normalize raw values with units', () => {
     const normalized = normalizer.normalize({ pm25: 42.456, pm10: '78', o3: null, temperature: 22.1 });
@@ -49,29 +53,37 @@ describe('Data Normalizer', () => {
 
 describe('Source Adapters', () => {
   it('WAQI returns normalized params (simulated without key)', async () => {
+    offlineFetch();
     const data = await waqi.fetchByGeo(30.0444, 31.2357);
     expect(typeof data.pm25).toBe('number');
     expect(typeof data.aqi).toBe('number');
+    vi.unstubAllGlobals();
   });
 
   it('OpenAQ returns normalized params (simulated without key)', async () => {
+    offlineFetch();
     const data = await openaq.fetchLatest();
     expect(typeof data.pm25).toBe('number');
     expect(typeof data.o3).toBe('number');
+    vi.unstubAllGlobals();
   });
 
   it('Sensor.Community returns readings (fallback on failure)', async () => {
+    offlineFetch();
     const data = await sensorCommunity.fetchByCountry('ZZ');
     expect(Array.isArray(data)).toBe(true);
     expect(data.length).toBeGreaterThan(0);
     expect(data[0].pm25).toBeDefined();
+    vi.unstubAllGlobals();
   });
 
   it('NASA FIRMS returns fire records (simulated without key)', async () => {
+    offlineFetch();
     const data = await nasaFirms.fetchFires(30, 31);
     expect(Array.isArray(data)).toBe(true);
     expect(data[0].frp).toBeDefined();
     expect(data[0].brightness).toBeDefined();
+    vi.unstubAllGlobals();
   });
 
   it('Sentinel-5P adapter simulates values when live fetch fails', async () => {
@@ -96,9 +108,10 @@ describe('Source Adapters', () => {
       }),
     }));
     const data = await sentinel5p.fetchSatelliteData(30.04, 31.24);
-    expect(data.no2).toBe(31.2);
-    expect(data.o3).toBe(55.4);
-    expect(data.pm25).toBe(17.9);
+    expect(data.no2.value).toBe(31.2);
+    expect(data.no2.unit).toBe('ug/m3');
+    expect(data.o3.value).toBe(55.4);
+    expect(data.pm25.value).toBe(17.9);
     expect(data.latitude).toBe(30.04);
     vi.unstubAllGlobals();
   });
@@ -161,21 +174,36 @@ describe('Global Ingestion Engine', () => {
     expect(sources.some(s => s.id === 'test_src')).toBe(true);
   });
 
-  it('should run a full global scan', async () => {
+  it('should run a full global scan with honest availability reporting', async () => {
+    offlineFetch();
     const result = await globalIngestion.runGlobalScan(30.0444, 31.2357);
     expect(result.sources_queried).toBeGreaterThanOrEqual(5);
-    expect(result.readings.length).toBeGreaterThan(0);
-    expect(result.readings[0].source_type).toBeDefined();
+    expect(Array.isArray(result.readings)).toBe(true);
+    expect(Array.isArray(result.unavailable_sources)).toBe(true);
+    expect(result.sources_responded).toBe(result.readings.length);
+    // Every returned reading must carry external_observation provenance —
+    // synthetic adapter output is refused, never persisted as real.
+    for (const r of result.readings) {
+      expect(r.provenance).toBe('external_observation');
+    }
+    vi.unstubAllGlobals();
   });
 
-  it('should store and retrieve normalized readings', async () => {
+  it('should store and retrieve normalized readings with provenance', async () => {
+    offlineFetch();
     await globalIngestion.runGlobalScan(30.0444, 31.2357);
     const stats = globalIngestion.getStats();
-    expect(stats.total_readings).toBeGreaterThan(0);
-    expect(stats.by_source.waqi).toBeGreaterThan(0);
+    expect(stats.total_readings).toBeGreaterThanOrEqual(0);
+    expect(stats.sources).toBeDefined();
+    for (const [id, s] of Object.entries(stats.sources)) {
+      expect(['ok', 'unavailable', 'never_fetched']).toContain(s.status);
+    }
     const waqiReadings = globalIngestion.getStoredReadings('waqi', 5);
-    expect(waqiReadings.length).toBeGreaterThan(0);
     expect(waqiReadings.every(r => r.source_type === 'waqi')).toBe(true);
+    for (const r of waqiReadings) {
+      expect(r.provenance).toBe('external_observation');
+    }
+    vi.unstubAllGlobals();
   });
 
   it('should start and stop the cron scheduler', () => {
@@ -195,17 +223,40 @@ describe('Global Ingestion Engine', () => {
 });
 
 describe('Trust Engine', () => {
-  it('should compute a confidence score within bounds', () => {
-    const { overall, factors } = trustEngine.computeConfidence('waqi', { source_id: 's1', parameters: { pm25: { value: 40 } } }, []);
+  it('should compute a confidence score within bounds when evidence exists', () => {
+    // Evidence (a real observation timestamp) → finite overall, bounded [0.1, 0.98].
+    const { overall, factors } = trustEngine.computeConfidence('waqi', {
+      source_id: 's1',
+      timestamp: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+      parameters: { pm25: { value: 40 } },
+    }, []);
     expect(overall).toBeGreaterThan(0);
     expect(overall).toBeLessThanOrEqual(0.98);
     expect(factors.baseTrust).toBe(0.85);
   });
 
+  it('should refuse a numeric score with only baseTrust known (insufficient evidence)', () => {
+    // No timestamp, no neighbors, no AI, no calibration declaration — the
+    // B4 gate must NOT emit a number from constants alone.
+    const result = trustEngine.computeConfidence('waqi', { source_id: 's1b', parameters: { pm25: { value: 40 } } }, []);
+    expect(result.overall).toBeNull();
+    expect(result.factors.reason).toBe('insufficient_evidence');
+  });
+
   it('should penalize spatial inconsistency', () => {
-    const base = trustEngine.computeConfidence('sensor_community', { source_id: 's2', parameters: { pm25: { value: 10 } } }, []);
-    const far = trustEngine.computeConfidence('sensor_community', { source_id: 's3', parameters: { pm25: { value: 10 } } }, [{ parameters: { pm25: { value: 200 } } }]);
-    expect(far.overall).toBeLessThan(base.overall);
+    // Neighbors must be geographically comparable: co-located within 50 km.
+    const coords = { latitude: 30.01, longitude: 31.24 };
+    const base = trustEngine.computeConfidence('sensor_community', {
+      source_id: 's2', ...coords,
+      timestamp: new Date(Date.now() - 3600 * 1000).toISOString(),
+      parameters: { pm25: { value: 10 } },
+    }, []);
+    const nearFar = trustEngine.computeConfidence('sensor_community', {
+      source_id: 's3', ...coords,
+      timestamp: new Date(Date.now() - 3600 * 1000).toISOString(),
+      parameters: { pm25: { value: 10 }, pm10: { value: 10 } },
+    }, [{ ...coords, parameters: { pm25: { value: 200 }, pm10: { value: 200 } } }]);
+    expect(nearFar.overall).toBeLessThan(base.overall);
   });
 
   it('should flag and list anomalies', () => {
@@ -260,9 +311,38 @@ describe('Compliance Engine', () => {
     const trends = complianceEngine.getTrends('EG', 7);
     expect(trends.total_reports).toBeGreaterThan(0);
     expect(trends.top_exceedances).toBeDefined();
+    expect(Array.isArray(trends.by_country)).toBe(true);
   });
 
-  it('should seed frameworks without DB (no-op)', async () => {
+  it('should aggregate per-country compliance rows for by_country consumers', () => {
+    complianceEngine.generateReport('org1', 30, 31, { pm25: 90 });
+    complianceEngine.generateReport('org1', 30, 31, { pm25: 20 });
+    complianceEngine.generateReport('org1', 40.7, -74.0, { pm25: 20 });
+    const trends = complianceEngine.getTrends(null, 7);
+    const eg = trends.by_country.find(c => c.country_code === 'EG');
+    const us = trends.by_country.find(c => c.country_code === 'US');
+    expect(eg).toBeDefined();
+    expect(eg.reports).toBeGreaterThanOrEqual(2);
+    expect(eg.compliance).toBeGreaterThanOrEqual(0);
+    expect(eg.compliance).toBeLessThanOrEqual(100);
+    expect(us).toBeDefined();
+    expect(us.compliance).toBe(100);
+  });
+
+  it('should report stats fields the dashboard consumes without fabricating a rate', () => {
+    const stats = complianceEngine.getStats();
+    expect(stats.frameworks).toBe(20);
+    expect(stats.unique_countries).toBeGreaterThanOrEqual(0);
+    if (stats.overall_pct !== null) {
+      expect(stats.overall_pct).toBeGreaterThanOrEqual(0);
+      expect(stats.overall_pct).toBeLessThanOrEqual(100);
+    }
+  });
+
+  // When a live dev DB is reachable (Docker up), this performs dozens of
+  // sequential upserts across a saturated pool — the 5s default timeout is
+  // too tight under parallel test workers. Assertion is unchanged.
+  it('should seed frameworks without DB (no-op)', { timeout: 20000 }, async () => {
     const seeded = await complianceEngine.seedFrameworks();
     expect(typeof seeded).toBe('number');
   });
@@ -277,22 +357,74 @@ describe('Compliance Engine', () => {
 
 describe('Wind Engine', () => {
   it('should fetch a forecast with hourly data', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        hourly: {
+          time: ['2026-10-16T10:00', '2026-10-16T11:00'],
+          windspeed_10m: [5.2, 6.1],
+          winddirection_10m: [210, 220],
+          windgusts_10m: [9.5, 11.2],
+          temperature_2m: [24, 25],
+        },
+      }),
+    }));
     const data = await windEngine.fetchForecast(30.0444, 31.2357);
-    expect(data.hourly.length).toBeGreaterThan(0);
-    expect(data.hourly[0].wind_speed).toBeDefined();
-    expect(data.hourly[0].wind_direction).toBeDefined();
+    expect(data.source).toBe('open-meteo');
+    expect(data.hourly.length).toBe(2);
+    expect(data.hourly[0].wind_speed).toBe(5.2);
+    expect(data.hourly[0].wind_direction).toBe(210);
+    expect(data.hourly[0].wind_gust).toBe(9.5);
+    expect(data.hourly[0].time).toBe('2026-10-16T10:00');
+    vi.unstubAllGlobals();
   });
 
-  it('should calculate a forward plume path', () => {
+  it('does not serve or cache a simulated forecast when Open-Meteo fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const data = await windEngine.fetchForecast(1.5, 2.5);
+    expect(data.available).toBe(false);
+    expect(data.reason).toBe('wind_forecast_unavailable');
+    expect(data.hourly).toBeUndefined();
+    // No simulated row may linger in the cache for the failed key.
+    expect(windEngine.cachedForecasts.get('1.50,2.50')).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
+  it('refuses a plume path without real cached wind (no fabricated default wind)', () => {
     const path = windEngine.calculatePlumePath(30, 31, 'PM2.5', 12);
-    expect(path.trajectory.length).toBe(12);
-    expect(path.trajectory[0].concentration).toBeGreaterThan(path.trajectory[11].concentration);
+    expect(path.available).toBe(false);
+    expect(path.reason).toBe('no_real_wind_data');
+    expect(path.trajectory).toBeNull();
   });
 
-  it('should detect and store plume events', () => {
-    const event = windEngine.detectPlumeEvents(30, 31, { pm25: 150 });
-    expect(event.severity).toBe('critical');
-    expect(windEngine.getPlumeEvents().length).toBeGreaterThan(0);
+  it('does not derive or persist plume events without real wind', () => {
+    const before = windEngine.getPlumeEvents().length;
+    const result = windEngine.detectPlumeEvents(30, 31, { pm25: 150 });
+    expect(result.available).toBe(false);
+    expect(result.reason).toBe('no_real_wind_data');
+    expect(windEngine.getPlumeEvents().length).toBe(before);
+  });
+
+  it('walks a forward plume path only from a real cached forecast', async () => {
+    const stamps = Array.from({ length: 12 }, (_, i) => `2026-10-16T${String(10 + i).padStart(2, '0')}:00`);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        hourly: {
+          time: stamps,
+          windspeed_10m: Array(12).fill(4.2),
+          winddirection_10m: Array(12).fill(200),
+          windgusts_10m: Array(12).fill(6),
+          temperature_2m: Array(12).fill(24),
+        },
+      }),
+    }));
+    await windEngine.fetchForecast(10, 20);
+    const path = windEngine.calculatePlumePath(10, 20, 'PM2.5', 12);
+    expect(path.available).toBe(true);
+    expect(path.source).toBe('open-meteo');
+    expect(path.trajectory.length).toBe(12);
+    vi.unstubAllGlobals();
   });
 });
 

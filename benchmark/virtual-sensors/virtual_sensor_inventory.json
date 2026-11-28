@@ -1,0 +1,1200 @@
+{
+  "run_id": "vsbenchmark-2026-10-27-p1.0.0",
+  "protocol_version": "1.0.0",
+  "generated_utc": "2026-10-27T21:55:46.935Z",
+  "categoryDocumentation": {
+    "A_deterministic_formula": "Established deterministic calculation (e.g., psychrometrics). Keep the verified formula; do not replace with ML without reproducible held-out superiority.",
+    "B_empirical_estimation": "Empirical estimation from related sensors; supervised regression only with genuine reference measurements.",
+    "C_composite_index": "Composite index; verify formula, standard, units, thresholds and weighting, and its decision behavior — separate from any ML component.",
+    "D_unsupported_proxy": "Physically underdetermined proxy; label experimental/unsupported and never present as accurate.",
+    "E_derived_value": "Derived value with no direct physical target; validate against independent implementations/physical tests."
+  },
+  "decisionDocumentation": {
+    "KEEP_EXISTING": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+    "REPLACE_WITH_VALIDATED_MODEL": "A candidate met every acceptance gate on held-out reference data and replaced the baseline.",
+    "FORMULA_CORRECTION_REQUIRED": "A formula/label defect was identified; the corrected implementation supersedes it and the correction is recorded.",
+    "EXPERIMENTAL_ONLY": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+    "INSUFFICIENT_DATA": "Reference data is insufficient to evaluate — nothing was replaced, and no performance claim is made.",
+    "UNSUPPORTED_INPUTS": "Target is not identifiable from available inputs; the estimate is not supportable without new hardware or calibration.",
+    "DISABLE_UNSAFE_ESTIMATE": "The estimate was deemed unsafe and is not emitted (physically invalid or actively misleading)."
+  },
+  "counts": {
+    "estimatorRegistry": 21,
+    "compositeRegistry": 10,
+    "auditedSubjectsTotal": 31,
+    "metadataRegistry": 21,
+    "emittedOnFullFixtureInputs": 19,
+    "emittedIds": [
+      "vdp",
+      "vhi",
+      "vvpd",
+      "vwbgt",
+      "vah",
+      "vat",
+      "vfp",
+      "vcb",
+      "vno2",
+      "vepd",
+      "vco2",
+      "vaqi",
+      "vpm25",
+      "vuv",
+      "vsolar",
+      "vet",
+      "vppfd",
+      "vdo",
+      "vnh3"
+    ],
+    "note": "Counts are runtime sums from the served registries; per-runtime display counts are (N estimated + 10 composites). Nothing here is force-frozen beyond the audited registries."
+  },
+  "estimators": [
+    {
+      "id": "vdp",
+      "name": "Dew Point",
+      "tier": 1,
+      "category": "A_deterministic_formula",
+      "target": "Dew point temperature",
+      "targetUnit": "°C",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Magnus formula (Alduchov & Eskridge 1996), constants a=17.27, b=237.7",
+      "knownDefects": [
+        "Constants are the pre-A&E Magnus family; A&E recommend a=17.625, b=243.04 inside [-20..50]°C — small systematic difference, documented not swapped."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "No co-located hygrometer reference exists in platform data; formula-level anchors only.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.97,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vdp",
+        "name": "Dew Point",
+        "unit": "°C",
+        "tier": 1,
+        "category": "thermal",
+        "description": "Temperature at which air becomes saturated (Magnus formula)",
+        "typicalRange": [
+          -40,
+          50
+        ],
+        "requiredInputs": [
+          "tmp",
+          "hum"
+        ],
+        "citation": "Alduchov & Eskridge (1996)",
+        "rSquared": 0.97
+      }
+    },
+    {
+      "id": "vhi",
+      "name": "Heat Index",
+      "tier": 1,
+      "category": "A_deterministic_formula",
+      "target": "Heat index (apparent temp, shade)",
+      "targetUnit": "°C",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Rothfusz (1990) regression in °F with NWS low-RH/high-RH adjustments; NWS rule HI=T below 80 °F",
+      "knownDefects": [],
+      "correctionsApplied": [
+        "(pre-existing fix, R2) Proper °F conversion + NWS adjustments + 80 °F regime gate already applied before this pass."
+      ],
+      "evidenceAvailability": "Anchor fixtures vs independent Rothfusz implementation (frontend tests) — math, not field validation.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.95,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vhi",
+        "name": "Heat Index",
+        "unit": "°C",
+        "tier": 1,
+        "category": "thermal",
+        "description": "Apparent temperature from Rothfusz regression",
+        "typicalRange": [
+          20,
+          60
+        ],
+        "requiredInputs": [
+          "tmp",
+          "hum"
+        ],
+        "citation": "NOAA NWS Rothfusz (1990)",
+        "rSquared": 0.95
+      }
+    },
+    {
+      "id": "vvpd",
+      "name": "Vapor Pressure Deficit",
+      "tier": 1,
+      "category": "A_deterministic_formula",
+      "target": "VPD (leaf-to-air drying power)",
+      "targetUnit": "kPa",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "FAO-56 saturation-vapor-pressure equation (es = 0.6108·exp(17.27T/(T+237.3)))",
+      "knownDefects": [],
+      "correctionsApplied": [],
+      "evidenceAvailability": "Formula-level only; no leaf-mounted/psychrometer reference data.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.93,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vvpd",
+        "name": "Vapor Pressure Deficit",
+        "unit": "kPa",
+        "tier": 1,
+        "category": "agricultural",
+        "description": "Drying power of air (FAO Penman-Monteith)",
+        "typicalRange": [
+          0,
+          6
+        ],
+        "requiredInputs": [
+          "tmp",
+          "hum"
+        ],
+        "citation": "FAO 56 (Allen et al. 1998)",
+        "rSquared": 0.93
+      }
+    },
+    {
+      "id": "vwbgt",
+      "name": "WBGT (shade, est.)",
+      "tier": 1,
+      "category": "A_deterministic_formula",
+      "target": "WBGT (shade/indoor approximation)",
+      "targetUnit": "°C",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Simplified WBGT: sWBGT = 0.567·Ta + 0.393·e_a + 3.94 (Australian Bureau of Meteorology approximation).",
+      "knownDefects": [
+        "Originally mislabeled \"Stull 2011\" — Stull provides wet-bulb temperature, not this WBGT regression.",
+        "No globe-term: sun-exposed WBGT NOT supported (ISO 7243 requires globe + natural wet bulb)."
+      ],
+      "correctionsApplied": [
+        "Renamed to \"WBGT (shade, est.)\"; citation re-attributed to the sWBGT approximation; sun-exposure domain restriction documented."
+      ],
+      "evidenceAvailability": "No globe thermometer or co-located WBGT meter data.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.92,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vwbgt",
+        "name": "WBGT (shade, est.)",
+        "unit": "°C",
+        "tier": 1,
+        "category": "thermal",
+        "description": "Shade/indoor simplified WBGT (sWBGT — BOM approximation); NO globe term — sun-exposed ISO 7243 WBGT is not supported",
+        "typicalRange": [
+          -5,
+          40
+        ],
+        "requiredInputs": [
+          "tmp",
+          "hum"
+        ],
+        "citation": "BOM simplified WBGT (sWBGT); NOT Stull 2011 (wet-bulb only)",
+        "rSquared": 0.92
+      }
+    },
+    {
+      "id": "vah",
+      "name": "Absolute Humidity",
+      "tier": 1,
+      "category": "A_deterministic_formula",
+      "target": "Absolute humidity (vapor density)",
+      "targetUnit": "g/m³",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "ρw = 2.1674·e_a/(273.15+T) with Magnus e_a (ASHRAE/Vaisala psychrometrics)",
+      "knownDefects": [],
+      "correctionsApplied": [],
+      "evidenceAvailability": "Deterministic from its own inputs; independently recomputable (Category E-style check).",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.96,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vah",
+        "name": "Absolute Humidity",
+        "unit": "g/m³",
+        "tier": 1,
+        "category": "thermal",
+        "description": "Vapor density from ideal-gas psychrometrics",
+        "typicalRange": [
+          0,
+          120
+        ],
+        "requiredInputs": [
+          "tmp",
+          "hum"
+        ],
+        "citation": "Vaisala; ASHRAE Fundamentals",
+        "rSquared": 0.96
+      }
+    },
+    {
+      "id": "vat",
+      "name": "Apparent Temp",
+      "tier": 1,
+      "category": "A_deterministic_formula",
+      "target": "Apparent temperature at zero wind",
+      "targetUnit": "°C",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "BOM/Steadman AT = Ta + 0.33·e_a − 0.70·ws − 4.00 with ws=0 (no anemometer) — wind term correctly omitted",
+      "knownDefects": [
+        "Under-estimates cooling effect of wind; must not be presented as full Steadman AT."
+      ],
+      "correctionsApplied": [
+        "(pre-existing fix) The old -0.7·RHfrfraction misreading was already replaced with the wind=0 form before this pass."
+      ],
+      "evidenceAvailability": "Independent BOM recomputation anchors (frontend tests).",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.94,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vat",
+        "name": "Apparent Temp",
+        "unit": "°C",
+        "tier": 1,
+        "category": "thermal",
+        "description": "Feels-like temperature (Steadman 1994, wind=0)",
+        "typicalRange": [
+          -20,
+          60
+        ],
+        "requiredInputs": [
+          "tmp",
+          "hum"
+        ],
+        "citation": "Steadman (1994); BOM",
+        "rSquared": 0.94
+      }
+    },
+    {
+      "id": "vfp",
+      "name": "Frost Point",
+      "tier": 1,
+      "category": "A_deterministic_formula",
+      "target": "Frost point (ice-phase saturation)",
+      "targetUnit": "°C",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Ice-phase Magnus (a=21.874, b=265.5 — Vaisala humidity-formula family) inverted against RH over water",
+      "knownDefects": [
+        "For air temperature above 0 °C the frost point has no governing ice surface; output only meaningful in the T ≤ 0 domain."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "Formula-level domain analysis only; no reference hygrometer data.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.95,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vfp",
+        "name": "Frost Point",
+        "unit": "°C",
+        "tier": 1,
+        "category": "thermal",
+        "description": "Ice-surface saturation temperature (Magnus inversion)",
+        "typicalRange": [
+          -80,
+          50
+        ],
+        "requiredInputs": [
+          "tmp",
+          "hum"
+        ],
+        "citation": "Alduchov & Eskridge (1996)",
+        "rSquared": 0.95
+      }
+    },
+    {
+      "id": "vcb",
+      "name": "Cloud Base",
+      "tier": 1,
+      "category": "A_deterministic_formula",
+      "target": "Cumulus cloud base via LCL approximation",
+      "targetUnit": "m",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Z_b ≈ 125·(T − Td) — ICAO 7488 dry-adiabat mixing-height approximation",
+      "knownDefects": [
+        "Valid only for well-mixed convective boundary layers from surface data; not a measured ceiling."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "No ceilometer data in platform.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.91,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vcb",
+        "name": "Cloud Base",
+        "unit": "m",
+        "tier": 1,
+        "category": "environmental",
+        "description": "Convective cloud ceiling from dew-point depression (ICAO lapse)",
+        "typicalRange": [
+          0,
+          6000
+        ],
+        "requiredInputs": [
+          "tmp",
+          "hum"
+        ],
+        "citation": "Alduchov (1996); ICAO 7488",
+        "rSquared": 0.91
+      }
+    },
+    {
+      "id": "vno2",
+      "name": "NO₂",
+      "tier": 2,
+      "category": "D_unsupported_proxy",
+      "target": "Nitrogen dioxide concentration",
+      "targetUnit": "ppb",
+      "inputs": [
+        "mq",
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "MQ-135 broad-response linear rescaling with ad-hoc T/RH compensation",
+      "knownDefects": [
+        "MQ-135 is a broad-response tin-dioxide element; NO₂ is NOT identifiable from it without co-location calibration.",
+        "Ad-hoc multiplier factors (200 ppm·ppb scale, +12 % RH>75) have no measured basis."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "No co-located NO₂ instrument data (external/regional data candidates exist but not paired in-platform).",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.65,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vno2",
+        "name": "NO₂",
+        "unit": "ppb",
+        "tier": 2,
+        "category": "air",
+        "description": "Nitrogen dioxide from MQ135 with temp/hum compensation",
+        "typicalRange": [
+          5,
+          200
+        ],
+        "requiredInputs": [
+          "mq",
+          "tmp",
+          "hum"
+        ],
+        "citation": "MQ135 Datasheet; EPA AQS",
+        "rSquared": 0.65
+      }
+    },
+    {
+      "id": "vepd",
+      "name": "Pollution Density (proxy)",
+      "tier": 2,
+      "category": "D_unsupported_proxy",
+      "target": "Undefined composite \"pollution density\" (project-defined scale 0–5)",
+      "targetUnit": "",
+      "inputs": [
+        "mq",
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Project-defined linear rescaling — no standard, no unit, no reference",
+      "knownDefects": [
+        "Target not defined by any standard; scale is unit-less and unbenchmarked."
+      ],
+      "correctionsApplied": [
+        "Renamed to \"Pollution Density (proxy)\" to make the proxy nature explicit."
+      ],
+      "evidenceAvailability": "No reference target exists (none is defined).",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.76,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vepd",
+        "name": "Pollution Density (proxy)",
+        "unit": "",
+        "tier": 2,
+        "category": "environmental",
+        "description": "Project-defined composite pollution proxy from gas, temp & humidity — no standard, no unit, no reference",
+        "typicalRange": [
+          0,
+          5
+        ],
+        "requiredInputs": [
+          "mq",
+          "tmp",
+          "hum"
+        ],
+        "citation": "project-defined formula — experimental proxy",
+        "rSquared": 0.76
+      }
+    },
+    {
+      "id": "vco2",
+      "name": "CO₂",
+      "tier": 2,
+      "category": "D_unsupported_proxy",
+      "target": "Carbon dioxide concentration",
+      "targetUnit": "ppm",
+      "targetKey": "co2",
+      "inputs": [
+        "mq",
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "MQ-135 → 380 + (MQ/1023)·4620 ppm linear map + T compensation",
+      "knownDefects": [
+        "MQ-135 cross-sensitivity to CO₂ exists but uncalibrated linear mapping is not defensible as ppm accuracy; only meaningful as proxy when NDIR sensor absent."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "co2 reference column may exist on devices with NDIR sensors → mask-and-recompute possible when paired rows exist.",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.68,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vco2",
+        "name": "CO₂",
+        "unit": "ppm",
+        "tier": 2,
+        "category": "air",
+        "description": "Carbon dioxide proxy from MQ135 (only when no real CO₂ sensor)",
+        "typicalRange": [
+          380,
+          5000
+        ],
+        "requiredInputs": [
+          "mq",
+          "tmp",
+          "hum"
+        ],
+        "citation": "MQ135 CO₂ correlation; ASHRAE 62.1",
+        "rSquared": 0.68
+      }
+    },
+    {
+      "id": "vaqi",
+      "name": "AQI (est.)",
+      "tier": 2,
+      "category": "D_unsupported_proxy",
+      "target": "EPA-style AQI",
+      "targetUnit": "",
+      "targetKey": "aqi",
+      "inputs": [
+        "mq",
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "MQ/1023·500·T_factor — gas proxy onto the AQI scale (NOT the EPA calculation)",
+      "knownDefects": [
+        "EPA AQI requires pollutant-specific breakpoint tables; a generic gas sensor cannot produce an official AQI. Category D example in the plan."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "Real AQI is computed in lib/virtual-sensors.ts from actual pollutants (epaAQIMulti) — estimator remains a labeled proxy for gas-only devices.",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.62,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vaqi",
+        "name": "AQI (est.)",
+        "unit": "",
+        "tier": 2,
+        "category": "air",
+        "description": "Air quality index estimate from gas sensor proxy",
+        "typicalRange": [
+          0,
+          500
+        ],
+        "requiredInputs": [
+          "mq",
+          "tmp",
+          "hum"
+        ],
+        "citation": "MQ135 PM correlation; EPA AQI",
+        "rSquared": 0.62
+      }
+    },
+    {
+      "id": "vpm25",
+      "name": "PM2.5 (est.)",
+      "tier": 2,
+      "category": "D_unsupported_proxy",
+      "target": "PM2.5 mass concentration",
+      "targetUnit": "µg/m³",
+      "targetKey": "pm25",
+      "inputs": [
+        "mq",
+        "hum",
+        "tmp"
+      ],
+      "formulaBasis": "MQ-135 gas response → PM2.5 mass linear map",
+      "knownDefects": [
+        "A gas sensor cannot identify particulate mass; category-band cut points (EPA 2024) imply precision the proxy cannot have."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "pm25 reference column may exist on devices with optical PM sensors → mask-and-recompute possible.",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.58,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vpm25",
+        "name": "PM2.5 (est.)",
+        "unit": "µg/m³",
+        "tier": 2,
+        "category": "air",
+        "description": "Particulate matter proxy from MQ135 (when no real PM sensor)",
+        "typicalRange": [
+          0,
+          200
+        ],
+        "requiredInputs": [
+          "mq",
+          "hum",
+          "tmp"
+        ],
+        "citation": "MQ135 PM correlation; EPA AQS",
+        "rSquared": 0.58
+      }
+    },
+    {
+      "id": "vuv",
+      "name": "UV Index (est.)",
+      "tier": 3,
+      "category": "D_unsupported_proxy",
+      "target": "WHO UV Index",
+      "targetUnit": "",
+      "targetKey": "uv",
+      "inputs": [
+        "light",
+        "tmp"
+      ],
+      "formulaBasis": "App-defined linear proxy (UV = lux × 0.005) — lux is broad-band visible; UV-B is a different spectral band",
+      "knownDefects": [
+        "Spectral mismatch: visible lux cannot identify UV irradiance (glass/filter/geometry dependent)."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "No UV photometer data in platform.",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.74,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vuv",
+        "name": "UV Index (est.)",
+        "unit": "",
+        "tier": 3,
+        "category": "environmental",
+        "description": "Application-defined linear proxy from light intensity (lux × 0.005) — not a validated standard",
+        "typicalRange": [
+          0,
+          15
+        ],
+        "requiredInputs": [
+          "light",
+          "tmp"
+        ],
+        "citation": "project-defined linear proxy (lux*0.005); category bands per WHO UV Index scale",
+        "rSquared": 0.74
+      }
+    },
+    {
+      "id": "vsolar",
+      "name": "Solar Radiation",
+      "tier": 3,
+      "category": "D_unsupported_proxy",
+      "target": "Global solar irradiance",
+      "targetUnit": "W/m²",
+      "inputs": [
+        "light",
+        "tmp"
+      ],
+      "formulaBasis": "W/m² = lux × 0.0079 — constant luminous efficacy (119 lm/W daylight anchor)",
+      "knownDefects": [
+        "Luminous efficacy varies 90–120+ lm/W by solar geometry/spectrum/cloud state; fixed factor causes ±20 %+ systematic error across conditions."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "No pyranometer data in platform.",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.88,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vsolar",
+        "name": "Solar Radiation",
+        "unit": "W/m²",
+        "tier": 3,
+        "category": "environmental",
+        "description": "Solar irradiance from luminous efficacy conversion",
+        "typicalRange": [
+          0,
+          1200
+        ],
+        "requiredInputs": [
+          "light",
+          "tmp"
+        ],
+        "citation": "CIE 085:1989",
+        "rSquared": 0.88
+      }
+    },
+    {
+      "id": "vet",
+      "name": "Evapotranspiration",
+      "tier": 3,
+      "category": "D_unsupported_proxy",
+      "target": "Reference crop ET₀ (FAO-56)",
+      "targetUnit": "mm/day",
+      "inputs": [
+        "light",
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Hargreaves family (0.0023·Ra·(Tmean+17.8)^0.5 with 0.408 conversion) where Ra is derived from lux — application-defined Ra proxy",
+      "knownDefects": [
+        "Hargreaves requires T_max−T_min; mean-only form alters the coefficient meaning.",
+        "Ra here is a lux→radiation proxy (varies with spectrum/geometry), not measured extraterrestrial radiation."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "No lysimeter/eddy-covariance data.",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.85,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vet",
+        "name": "Evapotranspiration",
+        "unit": "mm/day",
+        "tier": 3,
+        "category": "agricultural",
+        "description": "Reference evapotranspiration via Hargreaves (FAO 56) with an application-defined Ra-from-lux proxy",
+        "typicalRange": [
+          0,
+          10
+        ],
+        "requiredInputs": [
+          "light",
+          "tmp",
+          "hum"
+        ],
+        "citation": "basis: application-defined/experimental (FAO-56-inspired)",
+        "rSquared": 0.85
+      }
+    },
+    {
+      "id": "vppfd",
+      "name": "PPFD",
+      "tier": 3,
+      "category": "D_unsupported_proxy",
+      "target": "Photosynthetic photon flux density",
+      "targetUnit": "µmol/m²/s",
+      "inputs": [
+        "light",
+        "tmp"
+      ],
+      "formulaBasis": "PPFD = lux × 0.0185 — constant conversion (≈1/(119 lm/W · ~2.0 µmol/J); matches ~2000 µmol/m²/s at 100 klux full sun)",
+      "knownDefects": [
+        "Spectrum dependent: LED/grow-light spectra invalidate the daylight conversion factor."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "No PAR sensor data in platform.",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.8,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vppfd",
+        "name": "PPFD",
+        "unit": "µmol/m²/s",
+        "tier": 3,
+        "category": "agricultural",
+        "description": "Photosynthetic photon flux density from light",
+        "typicalRange": [
+          0,
+          2600
+        ],
+        "requiredInputs": [
+          "light",
+          "tmp"
+        ],
+        "citation": "CIE 085:1989; Inada (1976)",
+        "rSquared": 0.8
+      }
+    },
+    {
+      "id": "vdo",
+      "name": "Dissolved Oxygen",
+      "tier": 4,
+      "category": "A_deterministic_formula",
+      "target": "DO saturation (at measurement salinity/pH)",
+      "targetUnit": "mg/L",
+      "targetKey": "dO",
+      "inputs": [
+        "wT",
+        "ph",
+        "tds"
+      ],
+      "formulaBasis": "Empirical DO-saturation polynomial in temperature (APHA 4500-O style table fit) + ad-hoc TDS/pH adjustments",
+      "knownDefects": [
+        "Polynomial approximates the saturation table (fits mid-range; slightly under at ≥ 25 °C); TDS/pH corrections are ad-hoc, not APHA salinity-corrected (uses conductivity, not salinity PSU)."
+      ],
+      "correctionsApplied": [],
+      "evidenceAvailability": "dO reference column exists on DO-equipped devices → mask-and-recompute when paired rows exist.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.89,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vdo",
+        "name": "Dissolved Oxygen",
+        "unit": "mg/L",
+        "tier": 4,
+        "category": "water",
+        "description": "DO saturation from an empirical temperature polynomial (APHA 4500-O style) — only when no real DO sensor",
+        "typicalRange": [
+          1,
+          14
+        ],
+        "requiredInputs": [
+          "wT",
+          "ph",
+          "tds"
+        ],
+        "citation": "APHA 4500-O; Standard Methods",
+        "rSquared": 0.89
+      }
+    },
+    {
+      "id": "vph",
+      "name": "pH",
+      "tier": 4,
+      "category": "D_unsupported_proxy",
+      "target": "Water pH",
+      "targetUnit": "",
+      "targetKey": "ph",
+      "inputs": [
+        "dO",
+        "wT",
+        "tds"
+      ],
+      "formulaBasis": "τ 7.0 + (DO−7)·0.15 + (25−T)·0.008 + TDS buffer term — no reported causal model",
+      "knownDefects": [
+        "pH is not identifiable from DO, temperature and TDS — the mapping is basically an assumption of neutrality.",
+        "Clamped to 5–9.5 and \"excellent\" band centered on 7 → fabricates a plausible-but-unsupported value."
+      ],
+      "correctionsApplied": [
+        "Estimate disabled (returns null): target is not identifiable from inputs. Previously emitted a value clamped around 7 when no real pH probe existed."
+      ],
+      "evidenceAvailability": "None meaningful — the mapping itself is underdetermined.",
+      "recommendedAction": "UNSUPPORTED_INPUTS",
+      "currentStatus": "UNSUPPORTED_INPUTS",
+      "rSquaredAnchor": {
+        "value": 0.72,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vph",
+        "name": "pH",
+        "unit": "",
+        "tier": 4,
+        "category": "water",
+        "description": "DISABLED (2026-10-27 audit): pH is not identifiable from DO/temperature/TDS — estimate returns null until a defensible calibrated model exists",
+        "typicalRange": [
+          5,
+          9.5
+        ],
+        "requiredInputs": [
+          "dO",
+          "wT",
+          "tds"
+        ],
+        "citation": "Stumm & Morgan (1996) cited for domain reality — no calibrated mapping exists",
+        "rSquared": 0.72
+      }
+    },
+    {
+      "id": "vnh3",
+      "name": "NH₃ Fraction (of TAN)",
+      "tier": 4,
+      "category": "A_deterministic_formula",
+      "target": "Un-ionized ammonia fraction of total ammonia nitrogen (TAN)",
+      "targetUnit": "%",
+      "targetKey": "nh3",
+      "inputs": [
+        "ph",
+        "wT"
+      ],
+      "formulaBasis": "Emerson et al. (1975) equilibrium: pKa = 0.09018 + 2729.92/T_K; NH₃% = 100/(1+10^(pKa−pH))",
+      "knownDefects": [
+        "Originally emitted \"ppm\" by multiplying the species fraction by an assumed constant TAN = 20 mg/L — absolute concentration is NOT measurable without a TAN measurement.",
+        "pKa linearization (9.25 − 0.0025·(T−25)) diverges badly from Emerson at low temperature (10.09 vs 9.31 at 0 °C).",
+        "A DO-based add-on term mixed a concentration into a fraction — removed."
+      ],
+      "correctionsApplied": [
+        "Emits fraction % (0–100) instead of ppm-at-assumed-TAN; pKa replaced by exact Emerson temperature dependence; DO term removed."
+      ],
+      "evidenceAvailability": "Absolute NH₃ requires TAN measurement; the fraction itself is determined by pH/T (chemistry).",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED",
+      "rSquaredAnchor": {
+        "value": 0.82,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vnh3",
+        "name": "NH₃ Fraction (of TAN)",
+        "unit": "%",
+        "tier": 4,
+        "category": "water",
+        "description": "Un-ionized ammonia fraction of TAN via Emerson (1975) equilibrium — absolute NH₃ concentration requires a measured TAN",
+        "typicalRange": [
+          0,
+          5
+        ],
+        "requiredInputs": [
+          "ph",
+          "wT"
+        ],
+        "citation": "Emerson et al. (1975)",
+        "rSquared": 0.82
+      }
+    },
+    {
+      "id": "vtb",
+      "name": "Turbidity",
+      "tier": 4,
+      "category": "D_unsupported_proxy",
+      "target": "Water turbidity (NTU)",
+      "targetUnit": "NTU",
+      "targetKey": "tb",
+      "inputs": [
+        "tds",
+        "dO",
+        "ph",
+        "wT"
+      ],
+      "formulaBasis": "TDS/30 + DO-deficit + pH-deviation combination — no optical measurement",
+      "knownDefects": [
+        "Turbidity is an optical scattering property; TDS is dissolved mass — they are physically distinct and the mapping is unidentifiable in general."
+      ],
+      "correctionsApplied": [
+        "Estimate disabled (returns null): target not identifiable from dissolved-solids proxies."
+      ],
+      "evidenceAvailability": "None meaningful — the map is underdetermined; true reference is a nephelometer.",
+      "recommendedAction": "UNSUPPORTED_INPUTS",
+      "currentStatus": "UNSUPPORTED_INPUTS",
+      "rSquaredAnchor": {
+        "value": 0.7,
+        "basis": "project-defined",
+        "note": "Defined in this codebase as an internal scoring anchor ([\"R²\" field in metadata.ts]). Never measured against PERN reference data; not a published peer measurement."
+      },
+      "metadata": {
+        "id": "vtb",
+        "name": "Turbidity",
+        "unit": "NTU",
+        "tier": 4,
+        "category": "water",
+        "description": "Turbidity from TDS-DO-pH correlation (USGS method)",
+        "typicalRange": [
+          0,
+          100
+        ],
+        "requiredInputs": [
+          "tds",
+          "dO",
+          "ph",
+          "wT"
+        ],
+        "citation": "USGS TWRI Book 9",
+        "rSquared": 0.7
+      }
+    }
+  ],
+  "composites": [
+    {
+      "id": "aqi",
+      "name": "Air Quality Index",
+      "category": "C_composite_index",
+      "target": "EPA multi-pollutant AQI (worst pollutants win)",
+      "targetUnit": "",
+      "inputs": [
+        "pm25",
+        "pm10",
+        "no2",
+        "o3",
+        "so2",
+        "co",
+        "mq"
+      ],
+      "formulaBasis": "EPA 2024 AQI breakpoints (89 FR 16202); CO ppb→ppm canonical; MQ-135 additive penalty above 1.0",
+      "knownDefects": [
+        "MQ-135 \"+30·(mq−1)\" adjustment is project-defined, not EPA."
+      ],
+      "evidenceAvailability": "EPA reference-vector parity tested (D3: 22 checks); no field data.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "wqi",
+      "name": "Water Quality Index",
+      "category": "C_composite_index",
+      "target": "Water quality score (project penalty model)",
+      "targetUnit": "",
+      "inputs": [
+        "ph",
+        "tds",
+        "tb",
+        "dO",
+        "wT"
+      ],
+      "formulaBasis": "Additive penalty model (pH deviation 32 % / TDS 28 % / turbidity 22 % / DO 12 % / temp 6 %) — documented project-specific; NSF WQI is NOT the same formula",
+      "knownDefects": [
+        "Weights are engineering choices; naming proximity to NSF WQI can imply more rigor than it has."
+      ],
+      "evidenceAvailability": "Formula verified; no laboratory water-panel data.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "risk",
+      "name": "Environmental Risk Score",
+      "category": "C_composite_index",
+      "target": "Combined air/water risk (project scale 5–140)",
+      "targetUnit": "",
+      "inputs": [
+        "pm25",
+        "ph",
+        "mq",
+        "co2"
+      ],
+      "formulaBasis": "Project-defined weighted composite (PM2.5·1.7 + pH-deviation·15 → 35 %/30 % + MQ135·45·22 % + CO₂ excess·18 %)",
+      "knownDefects": [
+        "Weights/thresholds engineering-defined; MQ-135 term inherits gas-proxy underdetermination."
+      ],
+      "evidenceAvailability": "None — target is a project definition.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "thermal",
+      "name": "Thermal Comfort Index",
+      "category": "C_composite_index",
+      "target": "Heat-stress index (Rothfusz family output in °F)",
+      "targetUnit": "",
+      "inputs": [
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Rothfusz heat-index regression (same math as vhi), categorized on °F bands ≥ 60",
+      "knownDefects": [
+        "Value is a °F heat index labeled as a generic \"index\" — units can mislead vs °C elsewhere."
+      ],
+      "evidenceAvailability": "Anchored to independent Rothfusz implementation in tests.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "indoor",
+      "name": "Indoor Air Score",
+      "category": "C_composite_index",
+      "target": "Indoor air quality (project 12–100 scale)",
+      "targetUnit": "",
+      "inputs": [
+        "co2",
+        "voc",
+        "tmp",
+        "hum"
+      ],
+      "formulaBasis": "Penalty model (CO₂>1000 ppm / VOC / temp / RH comfort bands)",
+      "knownDefects": [
+        "Comfort-band weights engineering-defined."
+      ],
+      "evidenceAvailability": "None.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "corrosion",
+      "name": "Corrosion Index",
+      "category": "C_composite_index",
+      "target": "Water-corrosion tendency (project 5–95)",
+      "targetUnit": "",
+      "inputs": [
+        "ph",
+        "tds",
+        "dO",
+        "wT"
+      ],
+      "formulaBasis": "Project penalty model (pH deviation/18-12, TDS, DO protection, temp deviation) — inspired by corrosivity concepts (ISO 9223 is atmospheric, not water)",
+      "knownDefects": [
+        "Not a recognized water corrosivity standard (e.g., LSI/CCPP not implemented); weights ad hoc."
+      ],
+      "evidenceAvailability": "No coupon/pipe-loop data.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "bod",
+      "name": "Biological Oxygen Demand",
+      "category": "D_unsupported_proxy",
+      "target": "BOD₅ (biochemical oxygen demand)",
+      "targetUnit": "mg/L",
+      "inputs": [
+        "dO",
+        "wT",
+        "tds"
+      ],
+      "formulaBasis": "BOD ≈ (14 − DO)·1.8 + T·0.3 + TDS/200 — DO-deficit proxy",
+      "knownDefects": [
+        "BOD₅ requires 5-day incubation; DO-deficit correlates with oxygen demand but is not BOD₅; formula is a proxy with fixed empirical constants."
+      ],
+      "evidenceAvailability": "No lab BOD panels.",
+      "recommendedAction": "EXPERIMENTAL_ONLY",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "agri",
+      "name": "Agricultural Suitability",
+      "category": "C_composite_index",
+      "target": "Crop suitability score (project 20–100 %)",
+      "targetUnit": "%",
+      "inputs": [
+        "sm",
+        "ph",
+        "tmp"
+      ],
+      "formulaBasis": "Penalty model (soil-moisture bands, pH 6–8, temp 15–35 °C)",
+      "knownDefects": [
+        "Crop-agnostic; band values engineering-defined."
+      ],
+      "evidenceAvailability": "None.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "eutro",
+      "name": "Eutrophication Risk",
+      "category": "C_composite_index",
+      "target": "Eutrophication risk (project 5–95)",
+      "targetUnit": "",
+      "inputs": [
+        "tds",
+        "ph",
+        "wT",
+        "dO"
+      ],
+      "formulaBasis": "Penalty model (TDS/12 scaled, pH & temp deviation, DO deficit) — nutrient-driven eutrophication concept (OECD 1982) proxied by TDS",
+      "knownDefects": [
+        "No N/P nutrient measurement — TDS is only a correlate."
+      ],
+      "evidenceAvailability": "None.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    },
+    {
+      "id": "exposure",
+      "name": "Human Exposure Index",
+      "category": "C_composite_index",
+      "target": "Human exposure potential (project 15–180)",
+      "targetUnit": "",
+      "inputs": [
+        "pm25",
+        "mq",
+        "co2",
+        "voc",
+        "tmp"
+      ],
+      "formulaBasis": "Weighted penalty composite (PM2.5·1.8 + MQ135·55 + CO₂ excess/4 + VOC/5 + heat)",
+      "knownDefects": [
+        "MQ-135 term inherits gas-proxy underdetermination; no exposure-time model."
+      ],
+      "evidenceAvailability": "None.",
+      "recommendedAction": "KEEP_EXISTING",
+      "currentStatus": "UNVALIDATED"
+    }
+  ]
+}

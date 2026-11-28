@@ -2,6 +2,7 @@ import { Globe2, Shield, ExternalLink } from "lucide-react";
 import { MiniGlobe } from "../three/MiniGlobe";
 import { complianceFrameworks, externalSources } from "../../data/content";
 import { GlassCard } from "../ui/GlassCard";
+import { LazyMount } from "../ui/LazyMount";
 import { SectionHeader } from "../ui/SectionHeader";
 import { SectionReveal } from "../ui/SectionReveal";
 
@@ -64,7 +65,9 @@ export function GlobalData() {
 
           <SectionReveal delay={0.1}>
             <GlassCard glow className="overflow-hidden p-2">
+              <LazyMount fallbackHeight={400}>
               <MiniGlobe />
+            </LazyMount>
             </GlassCard>
           </SectionReveal>
         </div>

@@ -118,41 +118,52 @@ int readAvg(int pin, int samples) {
   return sum / samples;
 }
 
-void readSensors(float &tmp, float &hum, int &pm25, int &mq, int &co2) {
+void readSensors(float &tmp, float &hum, int &mq135, int &mq, int &co2) {
   int a0 = readAvg(A0, SENSOR_SAMPLES);  // LM35
   int a1 = readAvg(A1, SENSOR_SAMPLES);  // analog humidity
   int a2 = readAvg(A2, SENSOR_SAMPLES);  // MQ-135
-  int a3 = readAvg(A3, SENSOR_SAMPLES);  // gas
-  int a4 = readAvg(A4, SENSOR_SAMPLES);  // CO2
+  int a3 = readAvg(A3, SENSOR_SAMPLES);  // MQ-2 gas
+  int a4 = readAvg(A4, SENSOR_SAMPLES);  // CO2 (analog, estimated)
 
   float v = a0 * (5.0 / 1024.0);
-  tmp  = v * 100.0;                         // LM35: 10mV/°C
-  hum  = map(a1, 0, 1023, 0, 100);          // 0-100%
-  pm25 = map(a2, 0, 1023, 0, 500);          // 0-500 AQI
-  mq   = map(a3, 0, 1023, 0, 100);          // 0-100 gas index
-  co2  = 400 + map(a4, 0, 1023, 0, 1600);   // 400-2000 ppm
+  tmp   = v * 100.0;                        // LM35: 10mV/°C
+  hum   = map(a1, 0, 1023, 0, 100);         // 0-100%
+  mq135 = map(a2, 0, 1023, 0, 500);         // MQ-135 index (uncalibrated; NOT pm25)
+  mq    = map(a3, 0, 1023, 0, 100);         // MQ-2 gas index (0-100)
+  co2   = 400 + map(a4, 0, 1023, 0, 1600);  // ESTIMATED 400-2000 ppm
 }
 
 void publishData() {
   float tmp, hum;
-  int pm25, mq, co2;
-  readSensors(tmp, hum, pm25, mq, co2);
+  int mq135, mq, co2;
+  readSensors(tmp, hum, mq135, mq, co2);
 
-  StaticJsonDocument<320> doc;
-  doc["device"]    = DEVICE_ID;
-  doc["timestamp"] = millis();
-  doc["lat"]       = 30.0444;   // change to your location
-  doc["lng"]       = 31.2357;
-  doc["region"]    = "Cairo";
+  StaticJsonDocument<640> doc;
+  doc["device"] = DEVICE_ID;
+  // No timestamp from this board (no RTC/NTP). The server stamps receive
+  // time; sending uptime millis() would date readings to 1970.
+  doc["lat"]    = 30.0444;   // change to your location
+  doc["lng"]    = 31.2357;
+  doc["region"] = "Cairo";
 
   JsonObject sensors = doc.createNestedObject("sensors");
-  sensors["tmp"]  = round(tmp * 10.0) / 10.0;
-  sensors["hum"]  = hum;
-  sensors["pm25"] = pm25;
-  sensors["mq"]   = mq;
-  sensors["co2"]  = co2;
+  sensors["tmp"]   = round(tmp * 10.0) / 10.0;
+  sensors["hum"]   = hum;
+  sensors["mq135"] = mq135;
+  sensors["mq"]    = mq;
+  sensors["co2"]   = co2;
 
-  char buf[320];
+  // Honest metadata: declared units + calibration status
+  JsonObject meta = doc.createNestedObject("meta");
+  meta["calibrated"] = false;
+  JsonObject units = meta.createNestedObject("units");
+  units["tmp"]   = "C";
+  units["hum"]   = "%";
+  units["mq135"] = "index";
+  units["mq"]    = "index";
+  units["co2"]   = "ppm";
+
+  char buf[640];
   serializeJson(doc, buf, sizeof(buf));
 
   String topic = "pern/sensors/" + String(DEVICE_ID) + "/data";

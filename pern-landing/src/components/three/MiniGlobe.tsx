@@ -6,6 +6,7 @@ import { useRef as useDomRef } from "react";
 import { externalSources } from "../../data/content";
 import { useSceneGate } from "../../hooks/useSceneGate";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import { useWeakGpu } from "../../hooks/useWeakGpu";
 import { WarmFrame } from "./WarmFrame";
 
 function makeGlowTexture(): THREE.CanvasTexture | null {
@@ -221,15 +222,16 @@ export const MiniGlobe = memo(function MiniGlobe() {
   const ref = useDomRef<HTMLDivElement>(null);
   const { inView, warm } = useSceneGate(ref, "400px", 2400);
   const reducedMotion = usePrefersReducedMotion();
+  const weakGpu = useWeakGpu();
 
   return (
     <div ref={ref} className="h-[300px] w-full cursor-grab active:cursor-grabbing sm:h-[400px]">
       {warm && (
         <Canvas
           frameloop={reducedMotion || !inView ? "never" : "always"}
-          dpr={[1, 1.25]}
+          dpr={weakGpu ? 1 : [1, 1.25]}
           camera={{ position: [0, 0, 5], fov: 40 }}
-          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          gl={{ antialias: !weakGpu, alpha: true, powerPreference: "high-performance" }}
         >
           <ambientLight intensity={0.45} />
           <directionalLight position={[4, 3, 2]} intensity={1.1} />

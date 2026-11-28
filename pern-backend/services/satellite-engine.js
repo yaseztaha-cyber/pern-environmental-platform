@@ -96,6 +96,7 @@ class SatelliteEngine {
           latitude: lat, longitude: lng,
           timestamp: date || new Date(real.fetched_at).toISOString(),
           source: this.lastSource,
+          provenance: 'external_observation',
           parameters: real.parameters,
         };
       } catch (err) {
@@ -106,20 +107,26 @@ class SatelliteEngine {
     return {
       latitude: lat, longitude: lng, timestamp: date || new Date().toISOString(),
       source: this.lastSource,
+      provenance: 'simulated',
       parameters: this._simulateData(lat, lng),
     };
   }
 
-  async createVirtualSensor(lat, lng, name) {
+  async createVirtualSensor(lat, lng, name, organizationId) {
     const id = `vs_s5p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const data = await this.fetchSentinelData(lat, lng);
     const sensor = {
       id, name: name || `Sentinel Pin @ ${lat.toFixed(4)}, ${lng.toFixed(4)}`,
       latitude: lat, longitude: lng, source_type: 'sentinel_5p',
+      organization_id: organizationId || 'default',
       parameters: Object.keys(data.parameters),
       latest_values: data.parameters,
       created_at: new Date().toISOString(),
       last_reading_at: data.timestamp,
+      // Provenance of the latest values: real external observation vs the
+      // deterministic simulator (honest fallback labeling).
+      provenance: data.provenance,
+      source: data.source,
       active: true,
     };
     this.virtualSensors.set(id, sensor);
@@ -131,11 +138,19 @@ class SatelliteEngine {
     return this.virtualSensors.get(sensorId) || null;
   }
 
-  listVirtualSensors(region, type) {
-    const all = Array.from(this.virtualSensors.values());
+  listVirtualSensors(region, type, organizationId) {
+    let all = Array.from(this.virtualSensors.values());
+    // Organization scoping: non-admin viewers only see their own org's pins;
+    // legacy pins (no claim) are treated as belonging to the default org.
+    if (organizationId) all = all.filter(s => (s.organization_id || 'default') === organizationId);
     if (region) return all.filter(s => s.name.toLowerCase().includes(region.toLowerCase()));
     if (type) return all.filter(s => s.source_type === type);
     return all;
+  }
+
+  /** Remove a pin from the registry; true only when the id actually existed. */
+  dropVirtualSensor(id) {
+    return this.virtualSensors.delete(id);
   }
 
   async scheduleRegionalScan(bounds, interval) {
@@ -176,6 +191,10 @@ class SatelliteEngine {
       timestamp: data.timestamp,
       parameters: params,
       source_quality: 0.90,
+      // Provenance: carry through from the underlying data source so downstream
+      // consumers can distinguish real satellite observations from simulated fallbacks.
+      provenance: virtualSensor.provenance || 'external_observation',
+      source: virtualSensor.source || 'sentinel_5p_cams',
     };
   }
 }

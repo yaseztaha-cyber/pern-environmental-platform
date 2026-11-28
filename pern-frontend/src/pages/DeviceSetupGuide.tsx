@@ -194,24 +194,25 @@ void loop() {
   lastSend = millis();
 
   // Read all sensors
-  float tmp  = dht.readTemperature();
-  float hum  = dht.readHumidity();
-  int   pm25 = map(analogRead(MQ135_PIN), 0, 4095, 0, 500);
-  int   co2  = 400 + map(analogRead(CO2_PIN), 0, 4095, 0, 1600);
-  float ph   = readPH();
-  float tds  = readTDS();
+  float tmp   = dht.readTemperature();
+  float hum   = dht.readHumidity();
+  int   mq135 = map(analogRead(MQ135_PIN), 0, 4095, 0, 500);  // uncalibrated index — NOT pm25
+  int   co2   = 400 + map(analogRead(CO2_PIN), 0, 4095, 0, 1600);  // ESTIMATED ppm
+  float ph    = readPH();
+  float tds   = readTDS();
 
   // Build JSON
   StaticJsonDocument<384> doc;
-  doc["device"]    = DEVICE_ID;
-  doc["timestamp"] = millis();
+  doc["device"] = DEVICE_ID;
+  // No timestamp from this board (no RTC/NTP). The server stamps receive
+  // time; sending uptime millis() would date readings to 1970.
   JsonObject s = doc.createNestedObject("sensors");
-  s["tmp"]  = round(tmp * 10.0) / 10.0;
-  s["hum"]  = round(hum * 10.0) / 10.0;
-  s["pm25"] = pm25;
-  s["co2"]  = co2;
-  s["ph"]   = round(ph * 100.0) / 100.0;
-  s["tds"]  = round(tds);
+  s["tmp"]   = round(tmp * 10.0) / 10.0;
+  s["hum"]   = round(hum * 10.0) / 10.0;
+  s["mq135"] = mq135;
+  s["co2"]   = co2;
+  s["ph"]    = round(ph * 100.0) / 100.0;
+  s["tds"]   = round(tds);
 
   // Publish to MQTT
   char buffer[384];
@@ -256,9 +257,9 @@ unsigned long lastSend = 0;
 
 // Sensor pins
 const int PIN_TEMP = A0;  // LM35 temperature
-const int PIN_HUM  = A1;  // DHT11 humidity
-const int PIN_PM25 = A2;  // MQ-135 analog
-const int PIN_CO2  = A3;  // GP2Y1010AU dust
+const int PIN_HUM  = A1;  // analog humidity sensor (resistive)
+const int PIN_MQ   = A2;  // MQ-135 gas sensor (index only — NOT pm25)
+const int PIN_DUST = A3;  // GP2Y1010AU dust sensor (raw voltage)
 
 // ===== Sensor Reading Functions =====
 float readTemperature() {
@@ -269,17 +270,17 @@ float readTemperature() {
 
 int readHumidity() {
   int raw = analogRead(PIN_HUM);
-  return map(raw, 0, 1023, 20, 90);
+  return map(raw, 0, 1023, 0, 100);
 }
 
-int readPM25() {
-  int raw = analogRead(PIN_PM25);
-  return map(raw, 0, 1023, 0, 500);
+int readMQ135() {
+  int raw = analogRead(PIN_MQ);
+  return map(raw, 0, 1023, 0, 500);  // uncalibrated index
 }
 
-int readCO2() {
-  int raw = analogRead(PIN_CO2);
-  return 400 + map(raw, 0, 1023, 0, 1600);
+float readDustVoltage() {
+  int raw = analogRead(PIN_DUST);
+  return raw * (5.0 / 1023.0);  // apply the GP2Y1010AU curve for µg/m³
 }
 
 // ===== Setup =====
@@ -296,20 +297,21 @@ void loop() {
   lastSend = millis();
 
   // Read all sensors
-  float tmp  = readTemperature();
-  int   hum  = readHumidity();
-  int   pm25 = readPM25();
-  int   co2  = readCO2();
+  float tmp   = readTemperature();
+  int   hum   = readHumidity();
+  int   mq135 = readMQ135();
+  float dust  = readDustVoltage();
 
   // Build JSON
   StaticJsonDocument<256> doc;
-  doc["device"]    = DEVICE_ID;
-  doc["timestamp"] = millis();
+  doc["device"] = DEVICE_ID;
+  // No timestamp from this board (no RTC). The server stamps receive time;
+  // sending uptime millis() would date readings to 1970.
   JsonObject s = doc.createNestedObject("sensors");
-  s["tmp"]  = round(tmp * 10.0) / 10.0;
-  s["hum"]  = hum;
-  s["pm25"] = pm25;
-  s["co2"]  = co2;
+  s["tmp"]       = round(tmp * 10.0) / 10.0;
+  s["hum"]       = hum;
+  s["mq135"]     = mq135;
+  s["dust_volt"] = round(dust * 100.0) / 100.0;
 
   // Send to PC bridge via Serial
   serializeJson(doc, Serial);

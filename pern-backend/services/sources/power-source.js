@@ -20,6 +20,7 @@ function _simulate(lat, lng) {
     (Math.abs(lat - 30) < 4 && Math.abs(lng - 31) < 4) ? 0.6 : 0.3
   ));
   return {
+    simulated: true,
     temperature: 20 + desertFactor * 10,
     temperature_max: 24 + desertFactor * 12,
     temperature_min: 15 + desertFactor * 8,
@@ -34,6 +35,7 @@ function _normalize(lat, lng, ts, raw) {
     latitude: lat,
     longitude: lng,
     timestamp: ts,
+    simulated: raw.simulated === true,
     temperature: raw.temperature ?? null,
     temperature_max: raw.temperature_max ?? null,
     temperature_min: raw.temperature_min ?? null,

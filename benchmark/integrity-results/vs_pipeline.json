@@ -1,0 +1,125 @@
+{
+  "track": "Phase-I-served-pipeline-probe",
+  "base": "http://localhost:3001",
+  "checks": [
+    {
+      "name": "served stack reachable",
+      "pass": true,
+      "detail": "GET /api-docs -> 200"
+    },
+    {
+      "name": "probe runs under enforcing auth config",
+      "pass": true,
+      "detail": "launcher asserted ENFORCE_AUTH=true"
+    },
+    {
+      "name": "unauth GET /api/ehi-history -> 401",
+      "pass": true,
+      "detail": "status 401"
+    },
+    {
+      "name": "unauth POST /api/ehi-history -> 401",
+      "pass": true,
+      "detail": "status 401"
+    },
+    {
+      "name": "unauth GET /api/v3/virtual-sensors -> 401",
+      "pass": true,
+      "detail": "status 401"
+    },
+    {
+      "name": "unauth POST /api/v3/virtual-sensors -> 401",
+      "pass": true,
+      "detail": "status 401"
+    },
+    {
+      "name": "unauth GET /api/readings -> 401",
+      "pass": true,
+      "detail": "status 401"
+    },
+    {
+      "name": "viewer POST /v3/virtual-sensors -> 403",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "name": "viewer POST /api/ehi-history -> 403",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "name": "researcher POST /api/ehi -> 200",
+      "pass": true,
+      "detail": "status 200 body {\"success\":true}"
+    },
+    {
+      "name": "EHI served by /api/ehi-history equals written value",
+      "pass": true,
+      "detail": "ehi=55.55 category=Moderate"
+    },
+    {
+      "name": "EHI durable row matches (value/category/provenance)",
+      "pass": true,
+      "detail": "{\"ehi\":\"55.55\",\"category\":\"Moderate\",\"provenance\":\"derived\"}"
+    },
+    {
+      "name": "EHI provenance = derived (not guessed/measured)",
+      "pass": true,
+      "detail": "provenance=derived"
+    },
+    {
+      "name": "supervisor POST /v3/virtual-sensors -> 201 with id",
+      "pass": true,
+      "detail": "status 201 id=vs_s5p_1792749507071_3x7q"
+    },
+    {
+      "name": "org-scoped list sees own pin",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "DELETE own virtual sensor -> success",
+      "pass": true,
+      "detail": "status 200 body {\"deleted\":true,\"id\":\"vs_s5p_1792749507071_3x7q\"}"
+    },
+    {
+      "name": "DELETE same id again -> 404 (nothing fake)",
+      "pass": true,
+      "detail": "status 404"
+    },
+    {
+      "name": "DELETE unknown id -> 404",
+      "pass": true,
+      "detail": "status 404"
+    },
+    {
+      "name": "viewer (different org) cannot see foreign pin",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "ingest with wrong device key -> 401",
+      "pass": true,
+      "detail": "status 401 body {\"error\":\"Invalid API key\"}"
+    },
+    {
+      "name": "ingest with correct device key -> 200",
+      "pass": true,
+      "detail": "status 200 body {\"success\":true,\"accepted\":1,\"source\":\"edge-agent\"}"
+    },
+    {
+      "name": "ingested row keeps declared provenance and value",
+      "pass": true,
+      "detail": "{\"device_id\":\"vs-probe-sim-5ea6ddce\",\"sensors\":{\"pm25\":42},\"provenance\":\"forecast\"}"
+    },
+    {
+      "name": "undeclared payload key does not reach the service layer",
+      "pass": true,
+      "detail": "sensors={\"pm25\":42}"
+    }
+  ],
+  "started_at": "2026-10-23T09:58:25.555Z",
+  "finished_at": "2026-10-23T09:58:29.577Z",
+  "passed": true,
+  "failures": 0
+}

@@ -7,10 +7,11 @@ const express = require('express');
 const router = express.Router();
 const automationEngine = require('../services/automation-engine');
 const logger = require('../utils/logger');
+const { requireRole } = require('../middleware/rbac');
 const { sendError } = require('../middleware/error-handler');
 
 // Reload rules from database
-router.post('/reload-rules', async (req, res) => {
+router.post('/reload-rules', requireRole('admin', 'supervisor'), async (req, res) => {
   try {
     await automationEngine.loadRulesFromDatabase();
     logger.info('Automation rules reloaded via API');

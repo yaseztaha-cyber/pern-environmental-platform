@@ -2,6 +2,13 @@
   "alpha": 0.1,
   "calib_frac": 0.6,
   "anomaly_normal": "climatology",
+  "anomaly_window": 1,
+  "anomaly_per_site": false,
+  "anomaly_harmonics": 4,
+  "anomaly_rho_fixed": null,
+  "anomaly_regional": false,
+  "anomaly_rho_monthly": false,
+  "conformal": "monthly",
   "tracks": {
     "agriculture": {
       "track": "agriculture",
@@ -19,6 +26,15 @@
           "interval_width": 6.337,
           "confidence": 68.5,
           "target_std": 1.784,
+          "coverage_by_month": {
+            "6": 0.9931,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.8737,
             "1.667": 0.9588,
@@ -54,6 +70,15 @@
           "interval_width": 8.216,
           "confidence": 61.9,
           "target_std": 1.784,
+          "coverage_by_month": {
+            "6": 0.7708,
+            "7": 0.7399,
+            "8": 0.6339
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.1622,
             "1.667": 0.258,
@@ -73,6 +98,15 @@
           "interval_width": 6.033,
           "confidence": 70.5,
           "target_std": 1.784,
+          "coverage_by_month": {
+            "6": 0.8542,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.5652,
             "1.667": 0.7965,
@@ -93,6 +127,15 @@
           "interval_width": 11.718,
           "confidence": 63.9,
           "target_std": 1.726,
+          "coverage_by_month": {
+            "6": 0.9107,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.4389,
             "1.667": 0.6833,
@@ -128,6 +171,15 @@
           "interval_width": 8.312,
           "confidence": 66.5,
           "target_std": 1.726,
+          "coverage_by_month": {
+            "6": 0.7054,
+            "7": 0.8306,
+            "8": 0.8393
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.2083,
             "1.667": 0.3347,
@@ -147,6 +199,15 @@
           "interval_width": 8.513,
           "confidence": 70.2,
           "target_std": 1.726,
+          "coverage_by_month": {
+            "6": 0.7054,
+            "7": 0.9052,
+            "8": 0.9286
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.2556,
             "1.667": 0.4028,
@@ -167,6 +228,14 @@
           "interval_width": 9.484,
           "confidence": 68.4,
           "target_std": 1.697,
+          "coverage_by_month": {
+            "7": 0.8319,
+            "8": 1.0
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.2569,
             "1.667": 0.4549,
@@ -186,6 +255,14 @@
           "interval_width": 5.897,
           "confidence": 73.1,
           "target_std": 1.697,
+          "coverage_by_month": {
+            "7": 0.8448,
+            "8": 1.0
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.3715,
             "1.667": 0.5712,
@@ -205,6 +282,14 @@
           "interval_width": 5.635,
           "confidence": 72.5,
           "target_std": 1.697,
+          "coverage_by_month": {
+            "7": 0.8233,
+            "8": 1.0
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "1": 0.401,
             "1.667": 0.6059,
@@ -248,6 +333,15 @@
           "interval_width": 62.256,
           "confidence": 74.1,
           "target_std": 19.321,
+          "coverage_by_month": {
+            "6": 0.9062,
+            "7": 0.8629,
+            "8": 0.9167
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.4479,
             "25": 0.8177,
@@ -266,6 +360,15 @@
           "interval_width": 57.445,
           "confidence": 74.0,
           "target_std": 19.321,
+          "coverage_by_month": {
+            "6": 0.8828,
+            "7": 0.8407,
+            "8": 0.9375
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.4831,
             "25": 0.8294,
@@ -284,6 +387,15 @@
           "interval_width": 49.558,
           "confidence": 75.6,
           "target_std": 19.321,
+          "coverage_by_month": {
+            "6": 0.9062,
+            "7": 0.8387,
+            "8": 0.9306
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.5065,
             "25": 0.8685,
@@ -319,6 +431,15 @@
           "interval_width": 60.982,
           "confidence": 74.7,
           "target_std": 19.678,
+          "coverage_by_month": {
+            "6": 0.925,
+            "7": 0.8992,
+            "8": 0.9722
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.4889,
             "25": 0.8736,
@@ -337,6 +458,15 @@
           "interval_width": 58.496,
           "confidence": 75.3,
           "target_std": 19.678,
+          "coverage_by_month": {
+            "6": 0.9,
+            "7": 0.873,
+            "8": 0.9306
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.4681,
             "25": 0.8458,
@@ -355,6 +485,15 @@
           "interval_width": 48.989,
           "confidence": 77.4,
           "target_std": 19.678,
+          "coverage_by_month": {
+            "6": 0.8875,
+            "7": 0.9012,
+            "8": 0.9375
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.5486,
             "25": 0.9139,
@@ -390,6 +529,14 @@
           "interval_width": 83.165,
           "confidence": 72.7,
           "target_std": 19.805,
+          "coverage_by_month": {
+            "7": 0.919,
+            "8": 0.8542
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.316,
             "25": 0.6979,
@@ -408,6 +555,14 @@
           "interval_width": 85.254,
           "confidence": 69.9,
           "target_std": 19.805,
+          "coverage_by_month": {
+            "7": 0.9468,
+            "8": 0.9444
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.4531,
             "25": 0.8247,
@@ -426,6 +581,14 @@
           "interval_width": 68.636,
           "confidence": 73.1,
           "target_std": 19.805,
+          "coverage_by_month": {
+            "7": 0.9167,
+            "8": 0.9514
+          },
+          "conformal": {
+            "method": "monthly",
+            "alpha": 0.1
+          },
           "accuracy_within": {
             "10": 0.4549,
             "25": 0.8316,

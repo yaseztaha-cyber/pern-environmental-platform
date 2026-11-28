@@ -1,0 +1,1533 @@
+{
+  "track": "portfolio-heuristic-baselines",
+  "date": "2026-10-23",
+  "stride": 1,
+  "eval_days": 365,
+  "data": {
+    "file": "pern-ai/data/real_history_5y.csv",
+    "provenance": "external_observation (Open-Meteo/NASA-POWER archives); NOT device data",
+    "sites": 16,
+    "rows": 29168,
+    "span": [
+      "2021-08-11",
+      "2026-08-07"
+    ],
+    "eval_window": "final 365 days, rolling origin (data <= t only)"
+  },
+  "centers": [
+    "persistence (origin value held)",
+    "weekly_analog (same weekday one cycle back)",
+    "climatology (expanding DOY normals +/-7d)",
+    "des_holt (served prediction-engine DES; flat projection)",
+    "des_damped0.9 (candidate improvement, NOT shipped)",
+    "wma5 (served; flat)",
+    "hw (served Holt-Winters s7 gamma .2)",
+    "ensemble (served weights .35/.25/.40)",
+    "hw_fixed / ensemble_fixed (candidate HW weekday-slot fix, NOT shipped)",
+    "hw_dfix / ensemble_dfix (candidate: slot fix + damped trend phi=0.9, NOT shipped)",
+    "ols_trend (served ai-analysis fallback: latest + slope*h, last 40)",
+    "hw_desfallback (served HW fallback when history < 2 seasons)"
+  ],
+  "results": {
+    "humidity|h1": {
+      "unit": "%RH",
+      "best": "persistence",
+      "best_mae": 5.7285,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 6.737,
+          "rmse": 9.9342,
+          "bias": 2.9417,
+          "tol": 0.8099,
+          "ss_pers": -0.1761,
+          "ss_clim": -0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 6.1637,
+          "rmse": 8.411,
+          "bias": 0.0565,
+          "tol": 0.8091,
+          "ss_pers": -0.076,
+          "ss_clim": 0.0851
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 6.1724,
+          "rmse": 8.4236,
+          "bias": 0.0559,
+          "tol": 0.8095,
+          "ss_pers": -0.0775,
+          "ss_clim": 0.0838
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 6.2865,
+          "rmse": 8.244,
+          "bias": -1.0851,
+          "tol": 0.8004,
+          "ss_pers": -0.0974,
+          "ss_clim": 0.0669
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 6.1948,
+          "rmse": 8.456,
+          "bias": 0.1059,
+          "tol": 0.8099,
+          "ss_pers": -0.0814,
+          "ss_clim": 0.0805
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 6.1948,
+          "rmse": 8.456,
+          "bias": 0.1059,
+          "tol": 0.8099,
+          "ss_pers": -0.0814,
+          "ss_clim": 0.0805
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 8.2434,
+          "rmse": 10.6561,
+          "bias": -2.8004,
+          "tol": 0.6795,
+          "ss_pers": -0.439,
+          "ss_clim": -0.2236
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 6.5186,
+          "rmse": 8.8627,
+          "bias": 0.1772,
+          "tol": 0.7892,
+          "ss_pers": -0.1379,
+          "ss_clim": 0.0324
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 6.5186,
+          "rmse": 8.8627,
+          "bias": 0.1772,
+          "tol": 0.7892,
+          "ss_pers": -0.1379,
+          "ss_clim": 0.0324
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 5.7443,
+          "rmse": 8.202,
+          "bias": 0.027,
+          "tol": 0.8332,
+          "ss_pers": -0.0028,
+          "ss_clim": 0.1473
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 5.7285,
+          "rmse": 8.1685,
+          "bias": 0.0314,
+          "tol": 0.8336,
+          "ss_pers": -0.0,
+          "ss_clim": 0.1497
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 8.2876,
+          "rmse": 11.2428,
+          "bias": 0.0909,
+          "tol": 0.7181,
+          "ss_pers": -0.4467,
+          "ss_clim": -0.2302
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 6.0919,
+          "rmse": 8.3701,
+          "bias": 0.0618,
+          "tol": 0.8179,
+          "ss_pers": -0.0634,
+          "ss_clim": 0.0957
+        }
+      }
+    },
+    "humidity|h2": {
+      "unit": "%RH",
+      "best": "climatology",
+      "best_mae": 6.7879,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 6.7879,
+          "rmse": 10.0233,
+          "bias": 2.9512,
+          "tol": 0.809,
+          "ss_pers": 0.1199,
+          "ss_clim": 0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 7.132,
+          "rmse": 9.7024,
+          "bias": 0.0615,
+          "tol": 0.7573,
+          "ss_pers": 0.0753,
+          "ss_clim": -0.0507
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 7.022,
+          "rmse": 9.5541,
+          "bias": 0.0654,
+          "tol": 0.7618,
+          "ss_pers": 0.0896,
+          "ss_clim": -0.0345
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 6.8279,
+          "rmse": 8.9606,
+          "bias": -1.0789,
+          "tol": 0.7692,
+          "ss_pers": 0.1147,
+          "ss_clim": -0.0059
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 7.0918,
+          "rmse": 9.6645,
+          "bias": 0.119,
+          "tol": 0.7586,
+          "ss_pers": 0.0805,
+          "ss_clim": -0.0448
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 7.0982,
+          "rmse": 9.6731,
+          "bias": 0.1191,
+          "tol": 0.758,
+          "ss_pers": 0.0797,
+          "ss_clim": -0.0457
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 8.2454,
+          "rmse": 10.6578,
+          "bias": -2.7992,
+          "tol": 0.6793,
+          "ss_pers": -0.0691,
+          "ss_clim": -0.2147
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 7.512,
+          "rmse": 10.2299,
+          "bias": 0.1956,
+          "tol": 0.7349,
+          "ss_pers": 0.026,
+          "ss_clim": -0.1067
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 7.5292,
+          "rmse": 10.2535,
+          "bias": 0.1958,
+          "tol": 0.7353,
+          "ss_pers": 0.0238,
+          "ss_clim": -0.1092
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 7.7727,
+          "rmse": 10.7715,
+          "bias": 0.0323,
+          "tol": 0.7343,
+          "ss_pers": -0.0078,
+          "ss_clim": -0.1451
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 7.7128,
+          "rmse": 10.6923,
+          "bias": 0.0409,
+          "tol": 0.7325,
+          "ss_pers": -0.0,
+          "ss_clim": -0.1363
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 8.2879,
+          "rmse": 11.2431,
+          "bias": 0.0911,
+          "tol": 0.7185,
+          "ss_pers": -0.0746,
+          "ss_clim": -0.221
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 6.9553,
+          "rmse": 9.4926,
+          "bias": 0.0714,
+          "tol": 0.7709,
+          "ss_pers": 0.0982,
+          "ss_clim": -0.0247
+        }
+      }
+    },
+    "humidity|h7": {
+      "unit": "%RH",
+      "best": "climatology",
+      "best_mae": 6.8475,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 6.8475,
+          "rmse": 10.1151,
+          "bias": 2.9386,
+          "tol": 0.8049,
+          "ss_pers": 0.172,
+          "ss_clim": 0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 7.9635,
+          "rmse": 11.0862,
+          "bias": 0.0325,
+          "tol": 0.7334,
+          "ss_pers": 0.0371,
+          "ss_clim": -0.163
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 7.3245,
+          "rmse": 10.164,
+          "bias": 0.0529,
+          "tol": 0.7621,
+          "ss_pers": 0.1144,
+          "ss_clim": -0.0697
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 6.9949,
+          "rmse": 9.3374,
+          "bias": -1.0871,
+          "tol": 0.7614,
+          "ss_pers": 0.1542,
+          "ss_clim": -0.0215
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 7.5949,
+          "rmse": 10.5614,
+          "bias": 0.0816,
+          "tol": 0.7524,
+          "ss_pers": 0.0817,
+          "ss_clim": -0.1091
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 7.7182,
+          "rmse": 10.7408,
+          "bias": 0.0818,
+          "tol": 0.7446,
+          "ss_pers": 0.0668,
+          "ss_clim": -0.1272
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 8.2317,
+          "rmse": 10.6508,
+          "bias": -2.8008,
+          "tol": 0.68,
+          "ss_pers": 0.0047,
+          "ss_clim": -0.2021
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 8.2705,
+          "rmse": 11.473,
+          "bias": 0.1211,
+          "tol": 0.7185,
+          "ss_pers": -0.0,
+          "ss_clim": -0.2078
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 8.6688,
+          "rmse": 12.0146,
+          "bias": 0.1214,
+          "tol": 0.6972,
+          "ss_pers": -0.0482,
+          "ss_clim": -0.266
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 8.5906,
+          "rmse": 11.6443,
+          "bias": -0.0019,
+          "tol": 0.6998,
+          "ss_pers": -0.0387,
+          "ss_clim": -0.2546
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 8.2704,
+          "rmse": 11.2309,
+          "bias": 0.0283,
+          "tol": 0.7196,
+          "ss_pers": -0.0,
+          "ss_clim": -0.2078
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 8.2704,
+          "rmse": 11.2309,
+          "bias": 0.0283,
+          "tol": 0.7196,
+          "ss_pers": -0.0,
+          "ss_clim": -0.2078
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 7.2853,
+          "rmse": 10.069,
+          "bias": 0.0588,
+          "tol": 0.7646,
+          "ss_pers": 0.1191,
+          "ss_clim": -0.0639
+        }
+      }
+    },
+    "humidity|h30": {
+      "unit": "%RH",
+      "best": "ensemble",
+      "best_mae": 7.5954,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 7.6158,
+          "rmse": 10.8103,
+          "bias": 3.1664,
+          "tol": 0.7532,
+          "ss_pers": 0.1828,
+          "ss_clim": 0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 9.6729,
+          "rmse": 13.0127,
+          "bias": 0.2386,
+          "tol": 0.63,
+          "ss_pers": -0.0379,
+          "ss_clim": -0.2701
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 8.2065,
+          "rmse": 10.9914,
+          "bias": 0.2807,
+          "tol": 0.7019,
+          "ss_pers": 0.1195,
+          "ss_clim": -0.0776
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 7.5954,
+          "rmse": 9.8748,
+          "bias": -0.8637,
+          "tol": 0.7216,
+          "ss_pers": 0.185,
+          "ss_clim": 0.0027
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 8.7974,
+          "rmse": 11.7947,
+          "bias": 0.3402,
+          "tol": 0.6729,
+          "ss_pers": 0.0561,
+          "ss_clim": -0.1551
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 10.7075,
+          "rmse": 14.4142,
+          "bias": 0.3562,
+          "tol": 0.5894,
+          "ss_pers": -0.1489,
+          "ss_clim": -0.406
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 8.2655,
+          "rmse": 10.6707,
+          "bias": -2.584,
+          "tol": 0.6774,
+          "ss_pers": 0.1131,
+          "ss_clim": -0.0853
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 10.2627,
+          "rmse": 13.8132,
+          "bias": 0.4258,
+          "tol": 0.6093,
+          "ss_pers": -0.1012,
+          "ss_clim": -0.3475
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 16.3561,
+          "rmse": 22.1894,
+          "bias": 0.4657,
+          "tol": 0.4233,
+          "ss_pers": -0.755,
+          "ss_clim": -1.1476
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 11.5703,
+          "rmse": 15.584,
+          "bias": 0.1267,
+          "tol": 0.5646,
+          "ss_pers": -0.2415,
+          "ss_clim": -0.5192
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 9.3199,
+          "rmse": 12.5736,
+          "bias": 0.2561,
+          "tol": 0.6578,
+          "ss_pers": 0.0,
+          "ss_clim": -0.2238
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 9.7414,
+          "rmse": 13.0229,
+          "bias": 0.3063,
+          "tol": 0.6306,
+          "ss_pers": -0.0452,
+          "ss_clim": -0.2791
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 8.0731,
+          "rmse": 10.8262,
+          "bias": 0.2866,
+          "tol": 0.7076,
+          "ss_pers": 0.1338,
+          "ss_clim": -0.06
+        }
+      }
+    },
+    "temperature|h1": {
+      "unit": "deg C",
+      "best": "persistence",
+      "best_mae": 0.9384,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 1.3981,
+          "rmse": 1.8809,
+          "bias": -0.0556,
+          "tol": 0.4694,
+          "ss_pers": -0.4899,
+          "ss_clim": -0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 1.1648,
+          "rmse": 1.5536,
+          "bias": -0.0163,
+          "tol": 0.5595,
+          "ss_pers": -0.2412,
+          "ss_clim": 0.1668
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 1.167,
+          "rmse": 1.5559,
+          "bias": -0.0165,
+          "tol": 0.5578,
+          "ss_pers": -0.2436,
+          "ss_clim": 0.1653
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 3.5722,
+          "rmse": 4.2475,
+          "bias": 3.4129,
+          "tol": 0.1601,
+          "ss_pers": -2.8066,
+          "ss_clim": -1.5551
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 1.1611,
+          "rmse": 1.554,
+          "bias": -0.0088,
+          "tol": 0.5653,
+          "ss_pers": -0.2373,
+          "ss_clim": 0.1695
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 1.1611,
+          "rmse": 1.554,
+          "bias": -0.0088,
+          "tol": 0.5653,
+          "ss_pers": -0.2373,
+          "ss_clim": 0.1695
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 8.6845,
+          "rmse": 10.1773,
+          "bias": 8.5471,
+          "tol": 0.0625,
+          "ss_pers": -8.2544,
+          "ss_clim": -5.2118
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 1.2223,
+          "rmse": 1.6341,
+          "bias": -0.007,
+          "tol": 0.5442,
+          "ss_pers": -0.3025,
+          "ss_clim": 0.1257
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 1.2223,
+          "rmse": 1.6341,
+          "bias": -0.007,
+          "tol": 0.5442,
+          "ss_pers": -0.3025,
+          "ss_clim": 0.1257
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 0.9402,
+          "rmse": 1.3086,
+          "bias": -0.0053,
+          "tol": 0.656,
+          "ss_pers": -0.0019,
+          "ss_clim": 0.3275
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 0.9384,
+          "rmse": 1.3039,
+          "bias": 0.001,
+          "tol": 0.6601,
+          "ss_pers": 0.0,
+          "ss_clim": 0.3288
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 1.8537,
+          "rmse": 2.4264,
+          "bias": -0.0097,
+          "tol": 0.3502,
+          "ss_pers": -0.9753,
+          "ss_clim": -0.3259
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 1.121,
+          "rmse": 1.5022,
+          "bias": -0.0007,
+          "tol": 0.5677,
+          "ss_pers": -0.1946,
+          "ss_clim": 0.1982
+        }
+      }
+    },
+    "temperature|h2": {
+      "unit": "deg C",
+      "best": "wma5",
+      "best_mae": 1.3423,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 1.4057,
+          "rmse": 1.8922,
+          "bias": -0.0512,
+          "tol": 0.4683,
+          "ss_pers": -0.0349,
+          "ss_clim": 0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 1.4001,
+          "rmse": 1.8626,
+          "bias": -0.0141,
+          "tol": 0.4784,
+          "ss_pers": -0.0308,
+          "ss_clim": 0.004
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 1.3747,
+          "rmse": 1.8347,
+          "bias": -0.0121,
+          "tol": 0.4896,
+          "ss_pers": -0.0121,
+          "ss_clim": 0.0221
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 3.6095,
+          "rmse": 4.3141,
+          "bias": 3.4182,
+          "tol": 0.1627,
+          "ss_pers": -1.6574,
+          "ss_clim": -1.5677
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 1.3885,
+          "rmse": 1.8556,
+          "bias": -0.0042,
+          "tol": 0.4823,
+          "ss_pers": -0.0223,
+          "ss_clim": 0.0123
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 1.3898,
+          "rmse": 1.8571,
+          "bias": -0.0043,
+          "tol": 0.4826,
+          "ss_pers": -0.0232,
+          "ss_clim": 0.0113
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 8.6869,
+          "rmse": 10.1776,
+          "bias": 8.5538,
+          "tol": 0.0608,
+          "ss_pers": -5.3955,
+          "ss_clim": -5.1796
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 1.4744,
+          "rmse": 1.9641,
+          "bias": -0.0022,
+          "tol": 0.4653,
+          "ss_pers": -0.0855,
+          "ss_clim": -0.0488
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 1.4785,
+          "rmse": 1.969,
+          "bias": -0.0025,
+          "tol": 0.4638,
+          "ss_pers": -0.0885,
+          "ss_clim": -0.0518
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 1.3612,
+          "rmse": 1.83,
+          "bias": -0.0071,
+          "tol": 0.4843,
+          "ss_pers": -0.0022,
+          "ss_clim": 0.0317
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 1.3583,
+          "rmse": 1.8199,
+          "bias": 0.0054,
+          "tol": 0.4896,
+          "ss_pers": -0.0,
+          "ss_clim": 0.0338
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 1.8504,
+          "rmse": 2.4248,
+          "bias": -0.0032,
+          "tol": 0.353,
+          "ss_pers": -0.3623,
+          "ss_clim": -0.3163
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 1.3423,
+          "rmse": 1.7992,
+          "bias": 0.0037,
+          "tol": 0.4966,
+          "ss_pers": 0.0118,
+          "ss_clim": 0.0451
+        }
+      }
+    },
+    "temperature|h7": {
+      "unit": "deg C",
+      "best": "climatology",
+      "best_mae": 1.4482,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 1.4482,
+          "rmse": 1.9587,
+          "bias": -0.0011,
+          "tol": 0.4541,
+          "ss_pers": 0.1997,
+          "ss_clim": -0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 1.8417,
+          "rmse": 2.4095,
+          "bias": 0.0276,
+          "tol": 0.3599,
+          "ss_pers": -0.0178,
+          "ss_clim": -0.2717
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 1.7068,
+          "rmse": 2.2337,
+          "bias": 0.038,
+          "tol": 0.3784,
+          "ss_pers": 0.0568,
+          "ss_clim": -0.1786
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 3.7085,
+          "rmse": 4.43,
+          "bias": 3.4668,
+          "tol": 0.147,
+          "ss_pers": -1.0494,
+          "ss_clim": -1.5608
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 1.7542,
+          "rmse": 2.2964,
+          "bias": 0.0412,
+          "tol": 0.3765,
+          "ss_pers": 0.0306,
+          "ss_clim": -0.2113
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 1.7796,
+          "rmse": 2.3298,
+          "bias": 0.0393,
+          "tol": 0.3677,
+          "ss_pers": 0.0166,
+          "ss_clim": -0.2288
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 8.668,
+          "rmse": 10.1731,
+          "bias": 8.6001,
+          "tol": 0.0636,
+          "ss_pers": -3.7901,
+          "ss_clim": -4.9854
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 1.8812,
+          "rmse": 2.4673,
+          "bias": 0.036,
+          "tol": 0.3521,
+          "ss_pers": -0.0396,
+          "ss_clim": -0.299
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 1.9821,
+          "rmse": 2.5991,
+          "bias": 0.0314,
+          "tol": 0.3416,
+          "ss_pers": -0.0954,
+          "ss_clim": -0.3687
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 1.8216,
+          "rmse": 2.3987,
+          "bias": 0.0117,
+          "tol": 0.369,
+          "ss_pers": -0.0067,
+          "ss_clim": -0.2578
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 1.8096,
+          "rmse": 2.3847,
+          "bias": 0.0555,
+          "tol": 0.3627,
+          "ss_pers": -0.0,
+          "ss_clim": -0.2496
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 1.8096,
+          "rmse": 2.3847,
+          "bias": 0.0555,
+          "tol": 0.3627,
+          "ss_pers": -0.0,
+          "ss_clim": -0.2496
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 1.719,
+          "rmse": 2.2484,
+          "bias": 0.0538,
+          "tol": 0.3741,
+          "ss_pers": 0.05,
+          "ss_clim": -0.187
+        }
+      }
+    },
+    "temperature|h30": {
+      "unit": "deg C",
+      "best": "des_damped0.9",
+      "best_mae": 2.7446,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 2.9703,
+          "rmse": 3.4593,
+          "bias": -0.0956,
+          "tol": 0.1284,
+          "ss_pers": 0.0506,
+          "ss_clim": 0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 2.7446,
+          "rmse": 3.5436,
+          "bias": -0.0779,
+          "tol": 0.2621,
+          "ss_pers": 0.1228,
+          "ss_clim": 0.076
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 2.9814,
+          "rmse": 3.6401,
+          "bias": -0.0565,
+          "tol": 0.1871,
+          "ss_pers": 0.0471,
+          "ss_clim": -0.0037
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 4.1208,
+          "rmse": 4.973,
+          "bias": 3.3738,
+          "tol": 0.1435,
+          "ss_pers": -0.3171,
+          "ss_clim": -0.3873
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 2.8507,
+          "rmse": 3.5795,
+          "bias": -0.0557,
+          "tol": 0.217,
+          "ss_pers": 0.0889,
+          "ss_clim": 0.0403
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 2.7973,
+          "rmse": 3.6588,
+          "bias": -0.0745,
+          "tol": 0.267,
+          "ss_pers": 0.1059,
+          "ss_clim": 0.0582
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 8.6573,
+          "rmse": 10.1704,
+          "bias": 8.5094,
+          "tol": 0.0649,
+          "ss_pers": -1.7671,
+          "ss_clim": -1.9146
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 2.7835,
+          "rmse": 3.6104,
+          "bias": -0.0644,
+          "tol": 0.2632,
+          "ss_pers": 0.1103,
+          "ss_clim": 0.0629
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 3.9318,
+          "rmse": 5.0433,
+          "bias": -0.1115,
+          "tol": 0.1554,
+          "ss_pers": -0.2567,
+          "ss_clim": -0.3237
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 2.944,
+          "rmse": 3.6921,
+          "bias": -0.2269,
+          "tol": 0.2211,
+          "ss_pers": 0.059,
+          "ss_clim": 0.0089
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 3.1287,
+          "rmse": 3.7985,
+          "bias": -0.039,
+          "tol": 0.1679,
+          "ss_pers": 0.0,
+          "ss_clim": -0.0533
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 3.5125,
+          "rmse": 4.2489,
+          "bias": -0.0476,
+          "tol": 0.1532,
+          "ss_pers": -0.1227,
+          "ss_clim": -0.1825
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 3.1171,
+          "rmse": 3.7558,
+          "bias": -0.0407,
+          "tol": 0.1537,
+          "ss_pers": 0.0037,
+          "ss_clim": -0.0494
+        }
+      }
+    },
+    "wind_speed|h1": {
+      "unit": "m/s",
+      "best": "climatology",
+      "best_mae": 0.7121,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 0.7121,
+          "rmse": 0.9635,
+          "bias": -0.0244,
+          "tol": 0.9056,
+          "ss_pers": 0.0568,
+          "ss_clim": 0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 0.754,
+          "rmse": 1.0216,
+          "bias": 0.0024,
+          "tol": 0.881,
+          "ss_pers": 0.0013,
+          "ss_clim": -0.0588
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 0.7552,
+          "rmse": 1.0231,
+          "bias": 0.0024,
+          "tol": 0.8806,
+          "ss_pers": -0.0003,
+          "ss_clim": -0.0605
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 0.728,
+          "rmse": 0.9758,
+          "bias": 0.0739,
+          "tol": 0.8918,
+          "ss_pers": 0.0358,
+          "ss_clim": -0.0223
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 0.7641,
+          "rmse": 1.0399,
+          "bias": 0.0118,
+          "tol": 0.8782,
+          "ss_pers": -0.0121,
+          "ss_clim": -0.073
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 0.7641,
+          "rmse": 1.0399,
+          "bias": 0.0118,
+          "tol": 0.8782,
+          "ss_pers": -0.0121,
+          "ss_clim": -0.073
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 0.8364,
+          "rmse": 1.113,
+          "bias": 0.1814,
+          "tol": 0.833,
+          "ss_pers": -0.1078,
+          "ss_clim": -0.1745
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 0.7951,
+          "rmse": 1.0916,
+          "bias": 0.0262,
+          "tol": 0.8595,
+          "ss_pers": -0.0531,
+          "ss_clim": -0.1165
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 0.7951,
+          "rmse": 1.0916,
+          "bias": 0.0262,
+          "tol": 0.8595,
+          "ss_pers": -0.0531,
+          "ss_clim": -0.1165
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 0.7569,
+          "rmse": 1.0434,
+          "bias": 0.0016,
+          "tol": 0.8679,
+          "ss_pers": -0.0025,
+          "ss_clim": -0.0629
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 0.755,
+          "rmse": 1.0405,
+          "bias": 0.0013,
+          "tol": 0.869,
+          "ss_pers": 0.0,
+          "ss_clim": -0.0602
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 1.0116,
+          "rmse": 1.413,
+          "bias": -0.0006,
+          "tol": 0.7716,
+          "ss_pers": -0.3399,
+          "ss_clim": -0.4206
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 0.7534,
+          "rmse": 1.0165,
+          "bias": 0.0021,
+          "tol": 0.8825,
+          "ss_pers": 0.0021,
+          "ss_clim": -0.058
+        }
+      }
+    },
+    "wind_speed|h2": {
+      "unit": "m/s",
+      "best": "climatology",
+      "best_mae": 0.7163,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 0.7163,
+          "rmse": 0.9699,
+          "bias": -0.0243,
+          "tol": 0.903,
+          "ss_pers": 0.2783,
+          "ss_clim": -0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 0.8466,
+          "rmse": 1.1592,
+          "bias": 0.0024,
+          "tol": 0.8476,
+          "ss_pers": 0.147,
+          "ss_clim": -0.1819
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 0.8334,
+          "rmse": 1.1417,
+          "bias": 0.0024,
+          "tol": 0.8506,
+          "ss_pers": 0.1603,
+          "ss_clim": -0.1635
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 0.7763,
+          "rmse": 1.0517,
+          "bias": 0.0735,
+          "tol": 0.8685,
+          "ss_pers": 0.2178,
+          "ss_clim": -0.0838
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 0.8536,
+          "rmse": 1.1719,
+          "bias": 0.0136,
+          "tol": 0.8405,
+          "ss_pers": 0.1399,
+          "ss_clim": -0.1917
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 0.8544,
+          "rmse": 1.173,
+          "bias": 0.0136,
+          "tol": 0.8401,
+          "ss_pers": 0.1391,
+          "ss_clim": -0.1928
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 0.8353,
+          "rmse": 1.1124,
+          "bias": 0.1803,
+          "tol": 0.8332,
+          "ss_pers": 0.1584,
+          "ss_clim": -0.1661
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 0.9023,
+          "rmse": 1.2448,
+          "bias": 0.0305,
+          "tol": 0.8164,
+          "ss_pers": 0.0909,
+          "ss_clim": -0.2597
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 0.9043,
+          "rmse": 1.2476,
+          "bias": 0.0307,
+          "tol": 0.8164,
+          "ss_pers": 0.0889,
+          "ss_clim": -0.2625
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 0.9973,
+          "rmse": 1.342,
+          "bias": 0.0019,
+          "tol": 0.7907,
+          "ss_pers": -0.0048,
+          "ss_clim": -0.3923
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 0.9925,
+          "rmse": 1.3357,
+          "bias": 0.0014,
+          "tol": 0.7942,
+          "ss_pers": -0.0,
+          "ss_clim": -0.3856
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 1.0108,
+          "rmse": 1.4125,
+          "bias": -0.0014,
+          "tol": 0.7718,
+          "ss_pers": -0.0184,
+          "ss_clim": -0.4111
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 0.8334,
+          "rmse": 1.1353,
+          "bias": 0.0021,
+          "tol": 0.8502,
+          "ss_pers": 0.1603,
+          "ss_clim": -0.1635
+        }
+      }
+    },
+    "wind_speed|h7": {
+      "unit": "m/s",
+      "best": "climatology",
+      "best_mae": 0.707,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 0.707,
+          "rmse": 0.9676,
+          "bias": -0.0239,
+          "tol": 0.9065,
+          "ss_pers": 0.3013,
+          "ss_clim": -0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 0.9182,
+          "rmse": 1.2673,
+          "bias": 0.0028,
+          "tol": 0.8054,
+          "ss_pers": 0.0926,
+          "ss_clim": -0.2987
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 0.8397,
+          "rmse": 1.159,
+          "bias": 0.0028,
+          "tol": 0.8394,
+          "ss_pers": 0.1702,
+          "ss_clim": -0.1877
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 0.7792,
+          "rmse": 1.0637,
+          "bias": 0.0751,
+          "tol": 0.8636,
+          "ss_pers": 0.23,
+          "ss_clim": -0.1021
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 0.8834,
+          "rmse": 1.2226,
+          "bias": 0.0104,
+          "tol": 0.8218,
+          "ss_pers": 0.127,
+          "ss_clim": -0.2495
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 0.899,
+          "rmse": 1.2444,
+          "bias": 0.0113,
+          "tol": 0.8153,
+          "ss_pers": 0.1116,
+          "ss_clim": -0.2716
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 0.8275,
+          "rmse": 1.1042,
+          "bias": 0.1836,
+          "tol": 0.8371,
+          "ss_pers": 0.1822,
+          "ss_clim": -0.1704
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 0.9646,
+          "rmse": 1.3326,
+          "bias": 0.0221,
+          "tol": 0.7899,
+          "ss_pers": 0.0467,
+          "ss_clim": -0.3644
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 1.0099,
+          "rmse": 1.394,
+          "bias": 0.0241,
+          "tol": 0.7703,
+          "ss_pers": 0.002,
+          "ss_clim": -0.4284
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 1.0303,
+          "rmse": 1.4356,
+          "bias": 0.0038,
+          "tol": 0.7649,
+          "ss_pers": -0.0182,
+          "ss_clim": -0.4573
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 1.0119,
+          "rmse": 1.4133,
+          "bias": 0.0018,
+          "tol": 0.7711,
+          "ss_pers": -0.0,
+          "ss_clim": -0.4313
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 1.0119,
+          "rmse": 1.4133,
+          "bias": 0.0018,
+          "tol": 0.7711,
+          "ss_pers": -0.0,
+          "ss_clim": -0.4313
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 0.8405,
+          "rmse": 1.1662,
+          "bias": 0.0025,
+          "tol": 0.8392,
+          "ss_pers": 0.1694,
+          "ss_clim": -0.1888
+        }
+      }
+    },
+    "wind_speed|h30": {
+      "unit": "m/s",
+      "best": "ensemble",
+      "best_mae": 0.7423,
+      "n": 5360,
+      "all": {
+        "climatology": {
+          "n": 5360,
+          "mae": 0.7623,
+          "rmse": 1.0219,
+          "bias": 0.0188,
+          "tol": 0.8843,
+          "ss_pers": 0.2072,
+          "ss_clim": 0.0
+        },
+        "des_damped0.9": {
+          "n": 5360,
+          "mae": 0.9284,
+          "rmse": 1.2294,
+          "bias": 0.0456,
+          "tol": 0.8134,
+          "ss_pers": 0.0345,
+          "ss_clim": -0.2178
+        },
+        "des_holt": {
+          "n": 5360,
+          "mae": 0.7829,
+          "rmse": 1.0384,
+          "bias": 0.0455,
+          "tol": 0.8854,
+          "ss_pers": 0.1858,
+          "ss_clim": -0.027
+        },
+        "ensemble": {
+          "n": 5360,
+          "mae": 0.7423,
+          "rmse": 0.9933,
+          "bias": 0.1166,
+          "tol": 0.8894,
+          "ss_pers": 0.228,
+          "ss_clim": 0.0263
+        },
+        "ensemble_dfix": {
+          "n": 5360,
+          "mae": 0.8554,
+          "rmse": 1.1368,
+          "bias": 0.0615,
+          "tol": 0.8493,
+          "ss_pers": 0.1104,
+          "ss_clim": -0.1221
+        },
+        "ensemble_fixed": {
+          "n": 5360,
+          "mae": 1.0556,
+          "rmse": 1.4076,
+          "bias": 0.0742,
+          "tol": 0.755,
+          "ss_pers": -0.0978,
+          "ss_clim": -0.3847
+        },
+        "hw": {
+          "n": 5360,
+          "mae": 0.8402,
+          "rmse": 1.1159,
+          "bias": 0.2235,
+          "tol": 0.8328,
+          "ss_pers": 0.1262,
+          "ss_clim": -0.1021
+        },
+        "hw_dfix": {
+          "n": 5360,
+          "mae": 1.0059,
+          "rmse": 1.3446,
+          "bias": 0.0856,
+          "tol": 0.7817,
+          "ss_pers": -0.0461,
+          "ss_clim": -0.3195
+        },
+        "hw_fixed": {
+          "n": 5360,
+          "mae": 1.6436,
+          "rmse": 2.2139,
+          "bias": 0.1173,
+          "tol": 0.5787,
+          "ss_pers": -0.7093,
+          "ss_clim": -1.156
+        },
+        "ols_trend": {
+          "n": 5360,
+          "mae": 1.0525,
+          "rmse": 1.3852,
+          "bias": 0.053,
+          "tol": 0.7634,
+          "ss_pers": -0.0946,
+          "ss_clim": -0.3806
+        },
+        "persistence": {
+          "n": 5360,
+          "mae": 0.9616,
+          "rmse": 1.2928,
+          "bias": 0.0445,
+          "tol": 0.8084,
+          "ss_pers": -0.0,
+          "ss_clim": -0.2614
+        },
+        "weekly_analog": {
+          "n": 5360,
+          "mae": 0.9577,
+          "rmse": 1.2567,
+          "bias": 0.0418,
+          "tol": 0.8017,
+          "ss_pers": 0.004,
+          "ss_clim": -0.2563
+        },
+        "wma5": {
+          "n": 5360,
+          "mae": 0.7922,
+          "rmse": 1.0555,
+          "bias": 0.0452,
+          "tol": 0.8853,
+          "ss_pers": 0.1761,
+          "ss_clim": -0.0392
+        }
+      }
+    }
+  }
+}

@@ -10,8 +10,6 @@ import { type AuthUser, login as apiLogin, logout as apiLogout, getMe, refreshTo
 const STORAGE_KEY_TOKEN = 'pern_auth_token';
 const STORAGE_KEY_DEMO = 'pern_demo_user';
 
-const DEMO_USER: AuthUser = { id: 'demo-user', name: 'Demo User', email: 'demo@pern.dev', role: 'supervisor' };
-
 interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
@@ -39,19 +37,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    // Check for demo user first
-    const demoRaw = sessionStorage.getItem(STORAGE_KEY_DEMO);
-    if (demoRaw) {
-      try {
-        const demo = JSON.parse(demoRaw);
-        setUser({ id: demo.id, name: demo.name, email: demo.email, role: demo.role });
-        return;
-      } catch { /* corrupt */ }
-    }
-
-    // Try existing access token
+    // Every session — including a locally stored demo marker — must be
+    // verified by the server. A local constant never grants access on its own:
+    // without a backend-issued identity this ends with setUser(null) and the
+    // route guard sends the visitor to /login.
     const existingToken = sessionStorage.getItem(STORAGE_KEY_TOKEN);
-    if (existingToken && existingToken !== 'demo-token') {
+    const demoMarker = sessionStorage.getItem(STORAGE_KEY_DEMO);
+    if (existingToken) {
       const me = await getMe(existingToken);
       if (me) {
         setUser(me);
@@ -68,12 +60,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       sessionStorage.removeItem(STORAGE_KEY_TOKEN);
+      sessionStorage.removeItem(STORAGE_KEY_DEMO);
+    } else if (demoMarker) {
+      // Demo mode: no token, but demo marker exists. Verify with backend.
+      try {
+        const demoUser = JSON.parse(demoMarker);
+        const { getDemoStatus } = await import('./auth');
+        const enabled = await getDemoStatus();
+        if (enabled) {
+          setUser({ ...demoUser, demo: true });
+          return;
+        }
+      } catch {
+        // ignore
+      }
+      sessionStorage.removeItem(STORAGE_KEY_DEMO);
     }
-
-    // No session — auto-enter demo mode
-    sessionStorage.setItem(STORAGE_KEY_DEMO, JSON.stringify(DEMO_USER));
-    sessionStorage.setItem(STORAGE_KEY_TOKEN, 'demo-token');
-    setUser(DEMO_USER);
+    setUser(null);
   }, []);
 
   useEffect(() => {

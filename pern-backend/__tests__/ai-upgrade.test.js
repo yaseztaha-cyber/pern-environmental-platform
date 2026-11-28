@@ -1,3 +1,4 @@
+const aiToolsRouter = require('../routes/ai-tools'); // hoisted: heavy first-load init
 /**
  * AI Core Upgrade Tests
  * Covers: analysis engine, response cache, LLM JSON extraction,
@@ -211,6 +212,16 @@ describe('AI Analysis (deterministic fallback)', () => {
     const warn = result.sensorStatus.filter(s => s.status === 'warning');
     expect(warn.length).toBeGreaterThanOrEqual(1);
   });
+
+  // C4/F-10: the deterministic path has no failure model — it must never
+  // invent failure probabilities (old fallback emitted `0.4 + cv/100`).
+  it('predictMaintenance fallback never fabricates failure probabilities', async () => {
+    const result = await aiAnalysis.predictMaintenance({ deviceId: 'c4-no-model-device' });
+    expect(Array.isArray(result.predictedFailures)).toBe(true);
+    expect(result.predictedFailures).toEqual([]);
+    expect(result.fallbackBasis).toContain('no failure-probability model');
+    expect(Array.isArray(result.maintenanceSchedule)).toBe(true);
+  });
 });
 
 describe('AI Health Briefing', () => {
@@ -239,8 +250,9 @@ describe('AI Health Briefing', () => {
 
 describe('AI Tools Route', () => {
   it('mounts the health-briefing route and enriched stats', () => {
-    const router = require('../routes/ai-tools');
-    expect(typeof router).toBe('function');
+    // imported at module scope below (see top-of-file) to avoid a 5s test
+    // timeout caused by first-load client initialisation
+    expect(typeof aiToolsRouter).toBe('function');
   });
 
   it('exposes telemetry from llm-client and cache', () => {

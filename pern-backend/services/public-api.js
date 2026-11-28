@@ -79,22 +79,37 @@ class PublicAPI {
 
   /**
    * Data provenance object attached to every public API response.
+   * An unspecified confidence is UNKNOWN (null) — never a fabricated 0.5 —
+   * and last_calibrated is only echoed when the reading itself declares a
+   * calibration timestamp; "calibrated now" is not a measurable fact.
    */
-  buildProvenance(sourceTypes, confidence) {
+  buildProvenance(sourceTypes, confidence, calibratedAt) {
     return {
       sources: sourceTypes || ['unknown'],
-      confidence_score: confidence ?? 0.5,
-      last_calibrated: new Date().toISOString(),
+      confidence_score: confidence ?? null,
+      last_calibrated: calibratedAt ?? null,
       method: 'spatial_cross_validation_v1',
       attribution: 'Contains modified Copernicus Sentinel data 2026',
     };
   }
 
   /**
-   * Wrap a payload with provenance metadata.
+   * Wrap a payload with provenance metadata. When there is no reading
+   * (provider unavailable), confidence is null and status is 'unavailable' —
+   * a numeric confidence on empty data would be dishonest (A6).
    */
   withProvenance(data, sourceTypes, confidence) {
-    return { ...data, provenance: this.buildProvenance(sourceTypes, confidence) };
+    const hasReading = data && (data.reading !== null && data.reading !== undefined);
+    const provenance = {
+      ...this.buildProvenance(
+        sourceTypes,
+        hasReading ? confidence : undefined,
+        (data && data.reading && data.reading.calibrated_at) ?? null
+      ),
+      status: hasReading ? 'available' : 'unavailable',
+    };
+    if (!hasReading) provenance.confidence_score = null;
+    return { ...data, provenance };
   }
 }
 

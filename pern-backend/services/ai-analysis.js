@@ -219,6 +219,11 @@ Set forecast bounds from the observed volatility (stdDev=${stats.stdDev}).`;
         lowerBound: round(stats.latest - span),
         upperBound: round(stats.latest + span),
         confidence: fit?.r2 != null ? round(0.4 + fit.r2 * 0.5, 2) : 0.5,
+        // C5/F-10: bounds and confidence are project-specific heuristics —
+        // label them so they are never mistaken for calibrated intervals.
+        basis: 'application',
+        method: 'linear slope ± max(σ, |Δ|, 5%·mean) heuristic — project-specific, not a calibrated interval',
+        confidenceBasis: 'fit R² heuristic (0.4 + 0.5·R²); project-specific, not statistical',
       },
       keyFindings: [
         `Average ${stats.avg}, ranging ${stats.min}–${stats.max}`,
@@ -306,9 +311,12 @@ Keep healthScore consistent with the deterministic value.`;
       overallHealth: healthScore >= 80 ? 'good' : healthScore >= 60 ? 'fair' : healthScore >= 40 ? 'poor' : 'critical',
       issues,
       maintenanceSchedule: schedule,
-      predictedFailures: assessments.some(a => a.volatility === 'high')
-        ? assessments.filter(a => a.volatility === 'high').map(a => ({ component: a.sensor, probability: round(0.4 + (a.cv || 30) / 100, 2), timeframe: '1–4 weeks' }))
-        : [],
+      // C4/F-10: the deterministic path has NO failure model — failure
+      // probabilities are never invented (the old fallback emitted
+      // `0.4 + cv/100` "probabilities" with no basis). Volatile sensors are
+      // surfaced as recalibration tasks in `maintenanceSchedule` instead.
+      predictedFailures: [],
+      fallbackBasis: 'deterministic fallback: threshold + volatility flags only; no failure-probability model',
       recommendations: [],
     };
   }

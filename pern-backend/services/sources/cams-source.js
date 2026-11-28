@@ -24,6 +24,7 @@ function _simulate(lat, lng) {
     (Math.abs(lat - 30) < 5 && Math.abs(lng - 31) < 3) ? 0.9 : 0.5
   ));
   return {
+    simulated: true,
     pm25: 15 + urbanFactor * 40,
     pm10: 25 + urbanFactor * 60,
     no2: 10 + urbanFactor * 30,
@@ -34,6 +35,7 @@ function _simulate(lat, lng) {
 
 function _normalize(raw) {
   return {
+    simulated: raw.simulated === true,
     pm25: raw.pm25 ?? null,
     pm10: raw.pm10 ?? null,
     no2: raw.no2 ?? null,
@@ -44,14 +46,17 @@ function _normalize(raw) {
 
 function _parsePayload(payload) {
   // CAMS forecast payloads key the species as `pm2p5`, `pm10`, `no2`, ...
-  // taken over the grid point; map to the engine's pm25 naming and coerce.
+  // taken over the grid point; map to the engine's pm25 naming. CAMS
+  // composition fields are mass concentrations in µg/m³ — declared per value
+  // so the normalizer converts gases to canonical ppb.
   const src = payload || {};
+  const pick = (v) => (v === null || v === undefined ? null : { value: v, unit: 'ug/m3' });
   return {
-    pm25: src.pm2p5 ?? null,
-    pm10: src.pm10 ?? null,
-    no2: src.no2 ?? null,
-    o3: src.o3 ?? null,
-    so2: src.so2 ?? null,
+    pm25: pick(src.pm2p5),
+    pm10: pick(src.pm10),
+    no2: pick(src.no2),
+    o3: pick(src.o3),
+    so2: pick(src.so2),
   };
 }
 
@@ -113,22 +118,21 @@ async function fetchByLocation(lat, lng) {
   }
   try {
     const payload = await _submitAndPoll(lat, lng);
-    return { latitude: lat, longitude: lng, ..._normalize(payload) };
+    return { latitude: lat, longitude: lng, ...payload };
   } catch (err) {
     logger.warn('[CAMS] fetchByLocation failed, falling back to simulation', { error: err.message });
     return { latitude: lat, longitude: lng, ..._normalize(_simulate(lat, lng)) };
   }
 }
 
-async function fetchLatest() {
-  return fetchByLocation(30.0444, 31.2357);
-}
+// NOTE (B6): the old fetchLatest() hardcoded Cairo coordinates with no
+// caller in the codebase. Removed — CAMS data must be fetched for an
+// explicit location via fetchByLocation(lat, lng).
 
 module.exports = {
   id: 'cams',
   baseTrust: 0.85,
   frequencyMinutes: 60,
   isConfigured: () => Boolean(_apiKey()),
-  fetchLatest,
   fetchByLocation,
 };

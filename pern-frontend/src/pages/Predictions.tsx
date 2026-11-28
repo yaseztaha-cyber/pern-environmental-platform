@@ -3,14 +3,27 @@ import { useI18n } from '../lib/i18n';
 import { useData } from '../lib/data-provider';
 import { apiClient } from '../lib/api-client';
 import { useDevice } from '../lib/device-context';
+import { useAuth } from '../lib/auth-context';
+import { calculateScientificEHI } from '../lib/scientific-ehi';
 import { generateAdvancedPrediction, doubleExponentialSmoothing, detectAnomalies, detectTrendDirection } from '../lib/prediction-engine';
 import { PageErrorBoundary } from '../components/PageErrorBoundary';
 import { backtestPrediction, calculateAverageError, calculateAccuracyScore } from '../lib/prediction-validation';
 import { PageHeader, Card, Pill, SectionTitle, ProgressRing, LoadingState, fmt } from '../components/ui';
+import { DerivedVirtualForecastPanel } from '../components/DerivedVirtualForecastPanel';
 import { ModelExplainabilityPanel, TrendBadge } from '../components/ModelExplainability';
 import { Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot, Area, ComposedChart } from 'recharts';
 import { ChartGrid, ChartTooltip, CHART_CURSOR, CHART_TICK, ChartAreaGradient } from '../components/charts';
 import { TrendingUp, Target, BarChart3, Activity, CalendarDays } from 'lucide-react';
+
+type CalibratedHorizon = {
+  horizon: 1 | 7 | 30;
+  value: number;
+  lower: number;
+  upper: number;
+  coverage: number | null;
+  method: string;
+  modelVersion: string | null;
+};
 
 export default function PredictionsPage() {
   return (
@@ -24,17 +37,115 @@ function PredictionsContent() {
   const { t } = useI18n();
   const { data, isLive, hasRealData } = useData();
   const { selectedDevice } = useDevice();
+  const { user } = useAuth();
+  const isDemo = user?.demo === true;
   const [history, setHistory] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
+  const [calibrated, setCalibrated] = useState<CalibratedHorizon[] | null>(null);
 
   useEffect(() => {
+    if (isDemo) return;
     const from = new Date(Date.now() - 30 * 86400000).toISOString();
     setLoading(true);
     apiClient.getEHIHistory(selectedDevice?.id, from).then(raw => {
       const values = (Array.isArray(raw) ? raw : []).map((r: any) => Number(r.ehi ?? 0));
       setHistory(values);
     }).catch(() => setHistory([])).finally(() => setLoading(false));
-  }, [selectedDevice?.id]);
+  }, [selectedDevice?.id, isDemo]);
+
+  // Demo sessions (server-granted demo identity) train the same forecast
+  // models on the ISOLATED demo_readings sample dataset (F-05): EHI is
+  // computed client-side from the labeled simulated readings and never
+  // touches production measurement or ehi_history tables. If the dataset
+  // is empty, seed it once (POST /api/seed/demo) and re-read.
+  useEffect(() => {
+    if (!isDemo) return;
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        let readings = await apiClient.getDemoReadings();
+        if (!Array.isArray(readings) || readings.length === 0) {
+          await apiClient.seedDemoData().catch(() => null);
+          readings = await apiClient.getDemoReadings().catch(() => [] as any[]);
+        }
+        if (cancelled) return;
+        const rows = (Array.isArray(readings) ? readings : [])
+          .filter((r: any) => r && typeof r === 'object' && (r.timestamp != null))
+          .sort((a: any, b: any) => Number(a.timestamp) - Number(b.timestamp));
+        const values = rows
+          .map((r: any) => {
+            const ehi = calculateScientificEHI(r.sensors || {});
+            return ehi ? ehi.score : null;
+          })
+          .filter((v: number | null): v is number => v != null);
+        setHistory(values);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isDemo]);
+
+  // C1 (F-09): wire the calibrated pern-ai ForecastEngine. Requires the
+  // device's registered location; result is only shown when the engine
+  // actually served a forecast (no fabricated fallback here).
+  useEffect(() => {
+    let cancelled = false;
+    const deviceId = selectedDevice?.id;
+    if (!deviceId || isDemo) { setCalibrated(null); return; }
+    (async () => {
+      try {
+        const [meta, readings] = await Promise.all([
+          apiClient.getDeviceCalibration(deviceId).catch(() => null),
+          apiClient.getDeviceReadings(deviceId, 20).catch(() => [] as any[]),
+        ]);
+        const lat = Number(meta?.location_lat);
+        const lng = Number(meta?.location_lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          if (!cancelled) setCalibrated(null);
+          return;
+        }
+        let obsTemperature: number | null = null;
+        for (const r of Array.isArray(readings) ? readings : []) {
+          const sensors = r?.sensors || {};
+          const tmp = Number(sensors.tmp ?? sensors.temperature);
+          if (Number.isFinite(tmp)) { obsTemperature = tmp; break; }
+        }
+        const horizons: Array<1 | 7 | 30> = [1, 7, 30];
+        const results = await Promise.all(horizons.map((horizon) => {
+          const target = new Date(Date.now() + horizon * 86400000).toISOString().slice(0, 10);
+          return apiClient.pernForecast({
+            latitude: lat,
+            longitude: lng,
+            horizon,
+            target_date: target,
+            obs_temperature: obsTemperature,
+          }).catch(() => null);
+        }));
+        if (cancelled) return;
+        const ok: CalibratedHorizon[] = [];
+        results.forEach((r, i) => {
+          if (r && r.available !== false && r.method && r.method !== 'unavailable'
+            && r.center != null && Number.isFinite(Number(r.center))) {
+            ok.push({
+              horizon: horizons[i],
+              value: Number(r.center),
+              lower: Number(r.lower),
+              upper: Number(r.upper),
+              coverage: r.coverage != null ? Number(r.coverage) : null,
+              method: String(r.method),
+              modelVersion: r.model_version ? String(r.model_version) : null,
+            });
+          }
+        });
+        setCalibrated(ok.length > 0 ? ok : null);
+      } catch {
+        if (!cancelled) setCalibrated(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedDevice?.id, isDemo]);
 
   const noRealData = isLive && !hasRealData;
   const usingRealData = history.length >= 6;
@@ -119,9 +230,11 @@ function PredictionsContent() {
         <Card hover={false} className="flex flex-col items-center justify-center text-center py-16 gap-3">
           <div className="text-[var(--text-secondary)] text-lg font-medium">{t('predictions.empty.title', 'Awaiting real device history')}</div>
           <p className="text-[var(--text-tertiary)] text-sm max-w-md leading-relaxed">
-            {noRealData
-              ? t('predictions.empty.noRealData', 'Predictions are built only from real EHI readings stored in PostgreSQL. Keep Live Mode running with a connected device for at least 6 readings to generate forecasts.')
-              : t('predictions.empty.insufficient', 'Need at least 6 real EHI readings to train the forecast models. Currently have {count}. They are recorded automatically in Live Mode.', { count: history.length })}
+            {isDemo
+              ? t('predictions.empty.demo', 'Demo sample dataset is unavailable right now (POST /api/seed/demo failed). Real EHI predictions are never fabricated — power a device in Live Mode or retry demo later.')
+              : noRealData
+                ? t('predictions.empty.noRealData', 'Predictions are built only from real EHI readings stored in PostgreSQL. Keep Live Mode running with a connected device for at least 6 readings to generate forecasts.')
+                : t('predictions.empty.insufficient', 'Need at least 6 real EHI readings to train the forecast models. Currently have {count}. They are recorded automatically in Live Mode.', { count: history.length })}
           </p>
         </Card>
       </div>
@@ -142,6 +255,50 @@ function PredictionsContent() {
   return (
     <div className="max-w-[1100px] mx-auto">
       <PageHeader title={t('predictions.title')} subtitle={t('predictions.subtitle')} />
+
+      {isDemo && (
+        <div className="mb-4 flex items-center gap-2">
+          <Pill tone="amber">{t('predictions.demo.badge', 'Simulated sample data')}</Pill>
+          <span className="text-[11px] text-[var(--text-tertiary)]">
+            {t('predictions.demo.note', 'Trained on the isolated demo_readings sample dataset — no real device data is used or fabricated.')}
+          </span>
+        </div>
+      )}
+
+      {/* Derived Virtual Sensor Forecasting */}
+      <DerivedVirtualForecastPanel />
+
+      {/* Calibrated engine (C1/F-09): only rendered when pern-ai actually served it */}
+      {calibrated && (
+        <Card hover={false} className="mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <SectionTitle>{t('predictions.calibrated.title', 'Calibrated Temperature Forecast')}</SectionTitle>
+            <Pill tone="emerald">{t('predictions.calibrated.badge', 'PERN ForecastEngine')}</Pill>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {calibrated.map(c => (
+              <div key={c.horizon} className="rounded-xl border border-[var(--border)] p-4">
+                <div className="text-xs text-[var(--text-tertiary)] mb-1">
+                  {t('predictions.calibrated.horizon', 'D+{d}', { d: String(c.horizon) })}
+                </div>
+                <div className="text-3xl font-bold tabular-nums tracking-tighter">
+                  {fmt(c.value)} <span className="text-base text-[var(--text-secondary)]">°C</span>
+                </div>
+                <div className="text-xs text-[var(--text-tertiary)] mt-1">
+                  ±{fmt((c.upper - c.lower) / 2)} °C
+                  {c.coverage != null && <> · {t('predictions.calibrated.coverage', '{pct}% interval coverage', { pct: fmt(c.coverage * 100) })}</>}
+                </div>
+                <div className="text-[10px] font-mono text-[var(--text-disabled)] mt-2 break-all">
+                  {c.method}{c.modelVersion ? ` · ${c.modelVersion}` : ''}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[10px] text-[var(--text-tertiary)]">
+            {t('predictions.calibrated.note', 'Served by the calibrated per-location temperature model with conditional-conformal intervals (pern-ai /v1/forecast). Independent of the heuristic EHI outlooks below.')}
+          </p>
+        </Card>
+      )}
 
       {/* Prediction Chart */}
       <Card hover={false} className="mb-6">
@@ -181,19 +338,22 @@ function PredictionsContent() {
         </div>
       </Card>
 
-      {/* Prediction Cards */}
+      {/* Prediction Cards — heuristic EHI outlooks, clearly labeled experimental (C2/F-09) */}
+      <p className="text-[10px] text-[var(--text-tertiary)] mb-3">
+        {t('predictions.heuristic.disclosure', 'Experimental outlook: these EHI projections are computed by a local Holt linear-trend heuristic on your reading history — project-specific and not a validated forecast. Confidence and R² describe the heuristic\'s own backtest fit, not calibrated uncertainty.')}
+      </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 grid-entrance">
         {predictions.map((pred, idx) => (
           <Card key={idx} hover={false}>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2 text-xs text-[var(--text-tertiary)]">{pred.icon}{pred.horizon}</div>
-              <Pill tone="emerald">{t('predictions.badge.forecast', 'Forecast')}</Pill>
+              <Pill tone="amber">{t('predictions.badge.experimental', 'Experimental outlook')}</Pill>
             </div>
             <div className="flex items-center gap-4">
               <ProgressRing value={pred.confidence} size={56} strokeWidth={5} accent="emerald" />
               <div className="flex items-baseline gap-2">
                 <div className="text-5xl font-bold tabular-nums tracking-tighter">{fmt(pred.value)}</div>
-                <div className="text-lg text-[var(--emerald)] font-semibold">EHI</div>
+                <div className="text-lg text-[var(--emerald)] font-semibold">{t('predictions.ehiLabel', 'EHI')}</div>
               </div>
             </div>
             <div className="mt-6">
@@ -213,7 +373,7 @@ function PredictionsContent() {
             </div>
             <div className="mt-5 pt-4 border-t border-[var(--border)]">
               <div className="flex items-center justify-between text-[10px] text-[var(--text-tertiary)]">
-                <span>{t('predictions.method.ensemble')}</span>
+                <span>{t('predictions.method.heuristic', 'Holt heuristic (EHI)')}</span>
                 <span>{t('predictions.r2', 'R²: {value}', { value: fmt(pred.rSquared || 0) })}</span>
               </div>
             </div>

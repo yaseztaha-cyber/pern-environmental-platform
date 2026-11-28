@@ -11,6 +11,8 @@ export interface AuthUser {
   email?: string;
   role?: string;
   emailVerified?: boolean;
+  /** True only when the server granted demo access (explicit DEMO_MODE opt-in). */
+  demo?: boolean;
 }
 
 export interface AuthResponse {
@@ -25,8 +27,21 @@ async function authPost<T>(endpoint: string, body: Record<string, unknown>): Pro
     credentials: 'include', // send/receive refresh cookie
     body: JSON.stringify(body),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `Auth error ${res.status}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // F-16 canonical envelope: { success: false, error: { code, message } }.
+    // Older/string errors are still handled for robustness.
+    const apiError = (data as any)?.error;
+    const message =
+      typeof apiError === 'string'
+        ? apiError
+        : apiError?.message || (data as any)?.message || `Auth error ${res.status}`;
+    const err = new Error(message) as Error & { code?: string };
+    if (apiError && typeof apiError === 'object' && typeof apiError.code === 'string') {
+      err.code = apiError.code;
+    }
+    throw err;
+  }
   return data as T;
 }
 
@@ -66,6 +81,22 @@ export async function refreshToken(): Promise<string | null> {
     return data.accessToken || null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Asks the server whether demo access is enabled. Never trusted for
+ * privileges — only to decide whether to offer the demo button. The server
+ * still verifies every request independently.
+ */
+export async function getDemoStatus(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/auth/demo-status`, { credentials: 'include' });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return data.demoMode === true;
+  } catch {
+    return false;
   }
 }
 

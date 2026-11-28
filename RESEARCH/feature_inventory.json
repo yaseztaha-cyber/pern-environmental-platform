@@ -1,0 +1,129 @@
+{
+  "phase": "3.6",
+  "status": "complete",
+  "generated_at": "2026-11-10T13:00:00Z",
+  "repository": "pern-platform",
+  "features": {
+    "scientific_validation": {
+      "status": "verified",
+      "location": "pern-ai/app/validation/sensor_validation.py",
+      "tests": 18,
+      "capabilities": [
+        "EPA AQI computation (PM2.5, PM10, NO2, O3, SO2, CO)",
+        "NWS heat index from temperature + relative humidity",
+        "Observation validation with quality flags and provenance",
+        "Provenance enforcement (rejects simulated where required)",
+        "Backend ingestion integration with quality_status/quality_flags/validation_version"
+      ]
+    },
+    "research_engine": {
+      "status": "partially_implemented",
+      "location": "pern-backend/services/research-engine.js",
+      "capabilities": [
+        "Experiment create/list/get/update/status",
+        "Dataset registration and tracking with fingerprint",
+        "Sensor health assessment (HEALTHY/SUSPECT/DEGRADED/CALIBRATION_REQUIRED/DISCONNECTED)",
+        "Linear calibration fitting (MAE, RMSE, bias) and model comparison",
+        "Cross-sensor correlation (Pearson with strength classification)",
+        "Virtual sensor eligibility validation",
+        "Model registration, listing, and promotion",
+        "Experiment reproduction with MAE comparison",
+        "Experiment priority ranking",
+        "Data quality assessment (missing, duplicates, future timestamps, out-of-order, flatline, jumps, stale)"
+      ],
+      "limitations": [
+        "executeExperiment blocked: Python /v1/benchmark/forecast endpoint not mounted on FastAPI app",
+        "promoteModel previously used universal MAE < 10 threshold (fixed in 3.6 — now target-aware)"
+      ]
+    },
+    "benchmarks": {
+      "phase_3_1_forecast": {
+        "status": "verified",
+        "location": "pern-ai/app/research_benchmark.py",
+        "dataset": "real_labeled.csv (1888 rows, 16 sites)",
+        "results": { "persistence_mae": 0.6524, "climatology_mae": 5.2752 }
+      },
+      "phase_3_2_generalization": {
+        "status": "verified",
+        "location": "pern-ai/app/generalization_benchmark.py",
+        "dataset": "real_labeled.csv",
+        "results": { "persistence_mae": 0.6524, "rolling_windows": 3, "bootstrap_ci": true }
+      },
+      "phase_3_3_multihorizon": {
+        "status": "fixed",
+        "location": "pern-ai/app/multihorizon_benchmark.py",
+        "fix": "Per-site same-site constraint (was cross-site contaminated)",
+        "version": "phase3.3-multihorizon-2.0-per-site",
+        "results": {
+          "h1": { "persistence_mae": 0.9541, "n": 368 },
+          "h3": { "persistence_mae": 1.3749, "n": 336 },
+          "h7": { "persistence_mae": 1.2808, "n": 272 },
+          "h14": { "persistence_mae": 1.4157, "n": 160 }
+        }
+      },
+      "phase_3_6_unified": {
+        "status": "new",
+        "location": "pern-ai/unified_benchmark.py",
+        "output": "pern-ai/models/unified_benchmark.json",
+        "datasets": ["real_labeled", "openaq_labeled"]
+      }
+    },
+    "independent_data": {
+      "status": "verified",
+      "source": "OpenAQ v3 API",
+      "script": "pern-ai/fetch_openaq_multicity.py",
+      "dataset": "pern-ai/data/openaq_labeled.csv",
+      "stats": { "rows": 231, "sites": 4, "cities": 5, "countries": 4 },
+      "date_range": "2022-10-03 to 2023-11-06",
+      "target": "next-day PM2.5",
+      "independence": "Geographically and temporally independent from real_labeled.csv"
+    },
+    "spatial_generalization": {
+      "status": "verified",
+      "script": "pern-ai/spatial_holdout_benchmark.py",
+      "output": "pern-ai/models/openaq_spatial_holdout.json",
+      "key_finding": "11.4x generalization gap (train MAE 2.26 vs holdout MAE 25.90)",
+      "holdout_site": "Johannesburg, ZA"
+    },
+    "model_governance": {
+      "status": "fixed",
+      "fix": "Target-aware MAE threshold replaced universal MAE < 10",
+      "thresholds": {
+        "pm25_pm10": 10.0,
+        "temperature": 2.0,
+        "trace_gases_no2_so2_o3_co": 5.0,
+        "relative": "0.5 x target_std when available",
+        "generic": 10.0
+      }
+    },
+    "frontend_research_workbench": {
+      "status": "new",
+      "location": "pern-frontend/src/pages/ResearchWorkbench.tsx",
+      "route": "/research-workbench",
+      "tabs": ["experiments", "benchmarks", "models", "datasets", "quality"],
+      "api_methods_added_to": "pern-frontend/src/lib/api-client.ts"
+    },
+    "authentication": {
+      "status": "verified",
+      "location": "pern-backend/auth.js",
+      "mechanism": "JWT with Logto OIDC fallback, demo mode (loopback-only)",
+      "weakness": "Research routes use header-presence-only auth (not JWT verification)"
+    },
+    "security": {
+      "status": "verified",
+      "secrets": "All in .env, excluded from git via .gitignore",
+      "cors": "ALLOWED_ORIGINS configurable",
+      "recommendation": "Rotate JWT_SECRET before production"
+    },
+    "testing": {
+      "backend": { "files": 47, "passed": 608, "total": 608 },
+      "frontend": { "files": 21, "passed": 227, "total": 227 },
+      "typescript": { "errors": 0 }
+    }
+  },
+  "remaining_items": [
+    "RL simulation environment",
+    "Full forecast reproduction run (requires model artifact)",
+    "Champion-challenger automation"
+  ]
+}

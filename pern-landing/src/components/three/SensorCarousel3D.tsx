@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from "react";
+import { memo, useRef, useState, useMemo } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -8,6 +8,7 @@ import { Sparkline } from "../ui/Sparkline";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useSceneGate } from "../../hooks/useSceneGate";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import { useWeakGpu } from "../../hooks/useWeakGpu";
 import { WarmFrame } from "./WarmFrame";
 
 const categoryColor: Record<string, string> = {
@@ -17,7 +18,7 @@ const categoryColor: Record<string, string> = {
   light: "#A78BFA",
 };
 
-const RING_R = 3.2;
+const RING_R = 4.3;
 const COUNT = physicalSensors.length;
 
 function ringAngle(i: number) {
@@ -38,8 +39,11 @@ function CardHtml({
   const showDetail = diff > 0.55;
   return (
     <div
+      data-sensor-card={sensor.name}
+      data-sensor-index={index}
       style={{
-        width: 176,
+        width: 160,
+        display: diff < 0.3 ? "none" : undefined,
         padding: "13px 16px 15px",
         borderRadius: 20,
         background:
@@ -50,8 +54,8 @@ function CardHtml({
         fontFamily: "Inter, sans-serif",
         position: "relative",
         overflow: "hidden",
-        opacity: 0.06 + Math.pow(diff, 1.7) * 0.94,
-        transform: `scale(${0.66 + diff * 0.5})`,
+        opacity: 0.05 + diff * 0.95,
+        transform: `scale(${0.5 + diff * 0.5})`,
         transformOrigin: "center center",
         transition: "opacity 0.6s ease, transform 0.6s ease",
         willChange: "opacity, transform",
@@ -353,13 +357,16 @@ function Carousel({ auto }: { auto: boolean }) {
         const a = ringAngle(i);
         let da = a - frontAngle;
         da = ((da + Math.PI) % (Math.PI * 2)) - Math.PI;
-        const diff = (Math.cos(da) + 1) / 2;
+        // Narrow smoothstep lobe: full emphasis face-on, fading to zero at
+        // the ring silhouette so edge cards never stack over each other.
+        const facing = Math.max(0, Math.cos(da));
+        const diff = facing * facing * (3 - 2 * facing);
         const color = categoryColor[sensor.category];
         return (
           <Html
             key={sensor.name}
             center
-            distanceFactor={7}
+            distanceFactor={5}
             zIndexRange={[10, 0]}
             style={{ pointerEvents: "none" }}
             position={[Math.cos(a) * RING_R, 0.18, Math.sin(a) * RING_R]}
@@ -376,6 +383,7 @@ export const SensorCarousel3D = memo(function SensorCarousel3D() {
   const ref = useDomRef<HTMLDivElement>(null);
   const { inView, warm } = useSceneGate(ref, "500px", 1200);
   const isMobile = useMediaQuery("(max-width: 767px)");
+  const weakGpu = useWeakGpu();
 
   if (isMobile) {
     return (
@@ -423,9 +431,9 @@ export const SensorCarousel3D = memo(function SensorCarousel3D() {
       {warm && (
         <Canvas
           frameloop={inView ? "always" : "never"}
-          dpr={[1, 1.25]}
-          camera={{ position: [0, 2, 7.6], fov: 40 }}
-          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          dpr={weakGpu ? 1 : [1, 1.25]}
+          camera={{ position: [0, 2, 8.8], fov: 40 }}
+          gl={{ antialias: !weakGpu, alpha: true, powerPreference: "high-performance" }}
         >
           <ambientLight intensity={0.4} />
           <pointLight position={[4, 5, 4]} intensity={1} color="#ffffff" />

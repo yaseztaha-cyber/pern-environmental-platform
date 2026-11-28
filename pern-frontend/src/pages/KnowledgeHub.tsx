@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, FolderKanban, Quote, FlaskConical } from 'lucide-react';
+import { BookOpen, FolderKanban, Quote } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import Knowledge from './Knowledge';
 import ResourcesPage from './Resources';
 import ReferencesPage from './References';
-import ResearchPage from './Research';
 
-type Tab = 'articles' | 'resources' | 'references' | 'research';
+type Tab = 'articles' | 'resources' | 'references';
 
 export default function KnowledgeHub() {
   const { t } = useI18n();
@@ -17,7 +16,6 @@ export default function KnowledgeHub() {
     { id: 'articles' as const, label: t('knowledge.tabs.articles', 'Articles'), icon: <BookOpen size={14} /> },
     { id: 'resources' as const, label: t('knowledge.tabs.resources', 'Resources'), icon: <FolderKanban size={14} /> },
     { id: 'references' as const, label: t('knowledge.tabs.references', 'References'), icon: <Quote size={14} /> },
-    { id: 'research' as const, label: t('knowledge.tabs.research', 'Research'), icon: <FlaskConical size={14} /> },
   ];
 
   return (
@@ -45,7 +43,6 @@ export default function KnowledgeHub() {
           {activeTab === 'articles' && <Knowledge />}
           {activeTab === 'resources' && <ResourcesPage />}
           {activeTab === 'references' && <ReferencesPage />}
-          {activeTab === 'research' && <ResearchPage />}
         </motion.div>
       </AnimatePresence>
     </div>

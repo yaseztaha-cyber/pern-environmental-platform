@@ -152,7 +152,7 @@ export default function DeviceConnection() {
     mqttServer: '192.168.1.100',
     mqttPort: 1883,
     sendInterval: 5000,
-    sensors: ['tmp', 'hum', 'pm25', 'co2'],
+    sensors: ['tmp', 'hum', 'mq', 'co2'],
     actuators: [],
     apiKey: '',
     serverUrl: '',
@@ -559,7 +559,7 @@ export default function DeviceConnection() {
             <div className="mt-4">
               <label className="text-xs text-[var(--text-tertiary)]">{t('deviceConnection.label.sensors', 'Sensors')}</label>
               <div className="flex flex-wrap gap-2 mt-1">
-                {['tmp', 'hum', 'pm25', 'co2', 'ph', 'tds', 'sm'].map(s => (
+                {['tmp', 'hum', 'mq', 'pm25', 'co2', 'ph', 'tds', 'sm'].map(s => (
                   <button
                     key={s}
                     onClick={() => {
@@ -942,7 +942,7 @@ function ConnectedDeviceList({
                         onChange={e => setConfigs(prev => ({ ...prev, [d.id]: { ...prev[d.id], form: { ...(prev[d.id]?.form || { interval: 15000, sensors: {} }), interval: Number(e.target.value) } } }))}
                         className="w-28 px-2 py-1 rounded-[var(--radius-sm)] text-xs font-mono"
                       />
-                      {['tmp', 'hum', 'pm25', 'co2', 'ph', 'tds', 'sm'].map(sk => {
+                      {['tmp', 'hum', 'mq', 'pm25', 'co2', 'ph', 'tds', 'sm'].map(sk => {
                         const enabled = configs[d.id].form?.sensors?.[sk];
                         return (
                           <button

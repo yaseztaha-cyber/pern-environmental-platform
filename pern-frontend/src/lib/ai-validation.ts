@@ -20,14 +20,14 @@ export function validateEHI() {
     { name: 'Poor Water Quality', readings: { pm25: 18, ph: 6.3, tds: 620, dO: 4.8, tmp: 27, hum: 52, co2: 420 }, expectedMax: 55 },
   ];
 
-  console.log('=== EHI Validation ===');
+  if (import.meta.env.DEV) console.log('=== EHI Validation ===');
   testCases.forEach(tc => {
     const result = calculateScientificEHI(tc.readings);
     const passed = 
       (tc.expectedMin === undefined || result.score >= tc.expectedMin) &&
       (tc.expectedMax === undefined || result.score <= tc.expectedMax);
     
-    console.log(`${passed ? '✅' : '❌'} ${tc.name}: ${result.score} (${result.category})`);
+    if (import.meta.env.DEV) console.log(`${passed ? '✅' : '❌'} ${tc.name}: ${result.score} (${result.category})`);
   });
 }
 
@@ -35,20 +35,22 @@ export function validateEHI() {
  * Validate Prediction Engine
  */
 export function validatePrediction() {
-  console.log('\n=== Prediction Validation ===');
+  if (import.meta.env.DEV) console.log('\n=== Prediction Validation ===');
   
   const stableData = [68, 69, 70, 69, 71, 70, 72, 71, 70, 72, 71, 73];
   const result = generateAdvancedPrediction(stableData, 24);
   
-  console.log(`Stable data prediction: ${result.value} (Confidence: ${result.confidence}%)`);
-  console.log(`Expected: Value close to ~71 with confidence > 60`);
+  if (import.meta.env.DEV) {
+    console.log(`Stable data prediction: ${result.value} (Confidence: ${result.confidence}%)`);
+    console.log(`Expected: Value close to ~71 with confidence > 60`);
+  }
 }
 
 /**
  * Validate Recommendations
  */
 export function validateRecommendations() {
-  console.log('\n=== Recommendation Validation ===');
+  if (import.meta.env.DEV) console.log('\n=== Recommendation Validation ===');
   
   const testData = {
     ehi: 48,
@@ -64,31 +66,35 @@ export function validateRecommendations() {
   };
 
   const recs = generateRecommendations(testData);
-  console.log(`Generated ${recs.length} recommendations`);
-  console.log('High priority recommendations:', recs.filter(r => r.priority === 'high').length);
+  if (import.meta.env.DEV) {
+    console.log(`Generated ${recs.length} recommendations`);
+    console.log('High priority recommendations:', recs.filter(r => r.priority === 'high').length);
+  }
 }
 
 /**
  * Validate Confidence Scoring
  */
 export function validateConfidence() {
-  console.log('\n=== Confidence Scoring Validation ===');
+  if (import.meta.env.DEV) console.log('\n=== Confidence Scoring Validation ===');
   
   const factors = generateConfidenceFactors(Date.now() - 3 * 60 * 1000, 11, 13, 0.72);
   const score = calculateStatisticalConfidence(factors);
   
-  console.log(`Confidence Score: ${score}%`);
-  console.log('Factors:', factors);
+  if (import.meta.env.DEV) {
+    console.log(`Confidence Score: ${score}%`);
+    console.log('Factors:', factors);
+  }
 }
 
 /**
  * Run all validations
  */
 export function runAllValidations() {
-  console.log('=== PERN AI Model Validation ===\n');
+  if (import.meta.env.DEV) console.log('=== PERN AI Model Validation ===\n');
   validateEHI();
   validatePrediction();
   validateRecommendations();
   validateConfidence();
-  console.log('\n=== Validation Complete ===');
+  if (import.meta.env.DEV) console.log('\n=== Validation Complete ===');
 }

@@ -1,0 +1,70 @@
+{
+  "track": "E-live-platform-honesty",
+  "base": "http://localhost:3000",
+  "probes": [
+    {
+      "name": "E1 liveness",
+      "url": "http://localhost:3000/health/live",
+      "status": 200,
+      "body_prefix": "{\"status\":\"alive\"}",
+      "pass": true
+    },
+    {
+      "name": "E2 readiness",
+      "url": "http://localhost:3000/health/ready",
+      "status": 200,
+      "body_prefix": "{\"status\":\"ready\",\"checks\":{\"database\":\"ok\",\"mqtt\":\"ok\"}}",
+      "pass": true
+    },
+    {
+      "name": "E3 sensors API gated (no token)",
+      "url": "http://localhost:3000/api/sensors",
+      "status": 401,
+      "body_prefix": "{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Unauthorized: Access token is missing\"},\"path\":\"/sensors\",\"timestamp\":\"2026-10-22T11:44:19.368Z\"}",
+      "pass": true
+    },
+    {
+      "name": "E4 api-keys API gated (no token)",
+      "url": "http://localhost:3000/api/keys",
+      "status": 401,
+      "body_prefix": "{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Unauthorized: Access token is missing\"},\"path\":\"/keys\",\"timestamp\":\"2026-10-22T11:44:19.372Z\"}",
+      "pass": true
+    },
+    {
+      "name": "E5 ehi-history gated (no token)",
+      "url": "http://localhost:3000/api/ehi-history",
+      "status": 401,
+      "body_prefix": "{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Unauthorized: Access token is missing\"},\"path\":\"/ehi-history\",\"timestamp\":\"2026-10-22T11:44:19.378Z\"}",
+      "pass": true
+    },
+    {
+      "name": "E6 login rejects fabricated credentials",
+      "url": "http://localhost:3000/api/auth/login",
+      "status": 401,
+      "body_prefix": "{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Invalid email or password\"},\"path\":\"/login\",\"timestamp\":\"2026-10-22T11:44:19.548Z\"}",
+      "pass": true
+    },
+    {
+      "name": "E7 openapi docs served",
+      "url": "http://localhost:3000/api-docs/",
+      "status": 200,
+      "body_prefix": "\n<!-- HTML for static distribution bundle build -->\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  \n  <title>Swagger UI</title>\n  <link rel=\"stylesheet\" type=\"text/css\" href=\"./swagger-ui.css\" >\n  <link rel=\"icon\" type=\"image/png\" href=\"./favicon-32x32.png\" sizes=\"32x32\" /><link ",
+      "pass": true
+    },
+    {
+      "name": "E8 frontend served (:5174)",
+      "url": "http://localhost:5174/",
+      "status": 200,
+      "body_prefix": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>PERN — Predictive Environmental Risk Network</title>\n    <meta\n      name=\"description\"\n      content=\"Real-time monitoring, 24-hour pollutio",
+      "pass": true
+    },
+    {
+      "name": "E9 chatbot unavailability is honest",
+      "url": "http://localhost:3000/api/chatbot",
+      "status": 401,
+      "body_prefix": "{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Unauthorized: Access token is missing\"},\"path\":\"/chatbot\",\"timestamp\":\"2026-10-22T11:44:19.629Z\"}",
+      "pass": true
+    }
+  ],
+  "passed": true
+}

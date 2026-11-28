@@ -10,13 +10,14 @@ const WebSocket = require('ws');
 const url = require('url');
 const jwt = require('jsonwebtoken');
 const logger = require('../utils/logger');
-const { ENFORCE_AUTH } = require('../auth');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'pern-jwt-secret-change-me-in-production';
+const { ENFORCE_AUTH, _JWT_SECRET, grantDemoIdentity } = require('../auth');
 
 let wss = null;
 const clients = new Set();
 let heartbeatInterval = null;
+const metrics = { wsBroadcasts: 0, wsMessagesSent: 0 };
+// Backpressure guard: cap concurrent clients so fan-out stays bounded (F-22)
+const MAX_CLIENTS = Number(process.env.WS_MAX_CLIENTS) || 500;
 
 async function authenticateConnection(req) {
   // Extract token from query string or Authorization header
@@ -25,13 +26,13 @@ async function authenticateConnection(req) {
     || (req.headers.authorization && req.headers.authorization.split(' ')[1]);
 
   if (!token) {
-    if (!ENFORCE_AUTH()) return { sub: 'dev-ws-user', role: 'admin' };
+    if (!ENFORCE_AUTH()) return grantDemoIdentity(req);
     return null;
   }
 
   // Try local JWT first
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, _JWT_SECRET);
     return decoded;
   } catch { /* try Logto */ }
 
@@ -50,7 +51,7 @@ async function authenticateConnection(req) {
     } catch { /* failed */ }
   }
 
-  if (!ENFORCE_AUTH()) return { sub: 'dev-ws-user', role: 'admin' };
+  if (!ENFORCE_AUTH()) return grantDemoIdentity(req);
   return null;
 }
 
@@ -66,6 +67,12 @@ function startActuatorWebSocket(port = 8081) {
     authenticateConnection(req).then(user => {
       if (!user) {
         ws.close(4001, 'Unauthorized');
+        return;
+      }
+
+      if (clients.size >= MAX_CLIENTS) {
+        logger.warn('[ActuatorWS] Connection rejected — at capacity', { total: clients.size });
+        ws.close(1013, 'Server at capacity');
         return;
       }
 
@@ -154,19 +161,36 @@ function broadcastNotification(title, message, severity) {
   });
 }
 
-function broadcastSensorReading(reading) {
-  const payload = JSON.stringify({
-    type: 'sensor-reading',
-    device: reading.device,
-    sensors: reading.sensors,
-    timestamp: reading.timestamp,
-  });
+let pendingBatch = null;
+let batchTimer = null;
+const BATCH_INTERVAL_MS = 50;
 
-  clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(payload);
-    }
-  });
+function broadcastSensorReading(reading) {
+  if (!pendingBatch) pendingBatch = [];
+  pendingBatch.push(reading);
+  
+  if (!batchTimer) {
+    batchTimer = setTimeout(() => {
+      const batch = pendingBatch;
+      pendingBatch = null;
+      batchTimer = null;
+      
+      const payload = JSON.stringify({ type: 'batch', readings: batch, timestamp: new Date().toISOString() });
+      
+      for (const client of clients) {
+        try {
+          if (client.readyState === 1) { // WebSocket.OPEN
+            client.send(payload);
+          }
+        } catch (err) {
+          // Client send failed, will be cleaned up on next pong timeout
+        }
+      }
+      
+      metrics.wsBroadcasts = (metrics.wsBroadcasts || 0) + 1;
+      metrics.wsMessagesSent = (metrics.wsMessagesSent || 0) + batch.length;
+    }, BATCH_INTERVAL_MS);
+  }
 }
 
 function broadcastAlert(alert) {

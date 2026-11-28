@@ -10,9 +10,38 @@ const aiCopilot = require('../services/ai-copilot');
 const conversationMemory = require('../services/conversation-memory');
 const rateLimiter = require('../middleware/rate-limiter');
 const logger = require('../utils/logger');
+const { sendError } = require('../middleware/error-handler');
+const { ehiCategory } = require('../lib/ehi-category');
 const crypto = require('crypto');
 
 router.use('/chat', rateLimiter(60000, 30));
+
+// Server-side caller identity for conversation ownership. Never taken from
+// query params or body — the JWT/demo identity resolved by authenticateToken.
+function callerOf(req) {
+  return req.user?.sub ?? req.user?.id ?? 'anonymous';
+}
+
+function callerOrg(req) {
+  return req.orgId || 'default';
+}
+
+// Returns the conversation when the caller owns it (or is admin/supervisor),
+// otherwise sends 403/404 and returns null.
+async function ownConversationOrDeny(req, res) {
+  const conv = await conversationMemory.getConversation(req.params.id);
+  if (!conv) {
+    sendError(res, Object.assign(new Error('Conversation not found'), { code: 'NOT_FOUND' }), 404);
+    return null;
+  }
+  const role = req.user?.role;
+  const caller = callerOf(req);
+  if (role !== 'admin' && role !== 'supervisor' && conv.user_id !== caller) {
+    sendError(res, Object.assign(new Error('Access denied: not conversation owner'), { code: 'FORBIDDEN' }), 403);
+    return null;
+  }
+  return conv;
+}
 
 // Ground the chatbot with live platform data (best-effort, never blocks).
 async function withLiveContext(context) {
@@ -31,19 +60,19 @@ router.post('/chat', async (req, res) => {
   try {
 
     if (!trimmed) {
-      return res.status(400).json({ error: 'Message is required' });
+      return sendError(res, Object.assign(new Error('Message is required'), { code: 'VALIDATION_ERROR' }), 400);
     }
 
     if (trimmed.length > 10000) {
-      return res.status(400).json({ error: 'Message too long (max 10,000 characters)' });
+      return sendError(res, Object.assign(new Error('Message too long (max 10,000 characters)'), { code: 'VALIDATION_ERROR' }), 400);
     }
 
     const sid = sessionId || crypto.randomUUID();
 
-    // Auto-create conversation if new
+    // Auto-create conversation if new (owned by the caller, never 'anonymous')
     if (sessionId && (await conversationMemory.getHistory(sessionId, 1)).length === 0) {
       const title = conversationMemory.generateTitle(trimmed);
-      await conversationMemory.create(title, 'anonymous', 'default', undefined, sessionId);
+      await conversationMemory.create(title, callerOf(req), callerOrg(req), undefined, sessionId);
     }
 
     const enrichedContext = await withLiveContext(context || {});
@@ -56,14 +85,26 @@ router.post('/chat', async (req, res) => {
     res.json({ ...result, sessionId: sid });
 
   } catch (error) {
+    // F-16: an AI outage is a 503, not a silent 200. The deterministic
+    // fallback reply is still provided — inside the error envelope — so
+    // clients can distinguish real answers from offline fallbacks.
     logger.error('[Chatbot Route]', { error: error.message });
     const fallbackContext = await withLiveContext(context || {});
-    const fallbackReply = generateFallbackReply(trimmed || '', fallbackContext);
-    res.json({
-      response: fallbackReply,
-      model: 'fallback',
-      conversationLength: 0,
-      toolUsed: false
+    const fallbackReply = withOfflineNote(generateFallbackReply(trimmed || '', fallbackContext));
+    res.status(503).json({
+      success: false,
+      error: {
+        code: 'AI_UNAVAILABLE',
+        message: 'AI service temporarily unavailable — returning a local fallback response.',
+      },
+      fallback: {
+        response: fallbackReply,
+        model: 'fallback',
+        conversationLength: 0,
+        toolUsed: false,
+      },
+      path: req.path,
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -75,19 +116,19 @@ router.post('/stream', rateLimiter(60000, 15), async (req, res) => {
   try {
 
     if (!trimmed) {
-      return res.status(400).json({ error: 'Message is required' });
+      return sendError(res, Object.assign(new Error('Message is required'), { code: 'VALIDATION_ERROR' }), 400);
     }
 
     if (trimmed.length > 10000) {
-      return res.status(400).json({ error: 'Message too long' });
+      return sendError(res, Object.assign(new Error('Message too long'), { code: 'VALIDATION_ERROR' }), 400);
     }
 
     const sid = sessionId || conversationId || crypto.randomUUID();
 
-    // Auto-create conversation if new
+    // Auto-create conversation if new (owned by the caller, never 'anonymous')
     if ((await conversationMemory.getHistory(sid, 1)).length === 0) {
       const title = conversationMemory.generateTitle(trimmed);
-      await conversationMemory.create(title, 'anonymous', 'default', undefined, sid);
+      await conversationMemory.create(title, callerOf(req), callerOrg(req), undefined, sid);
     }
 
     // Save user message early so a crash still records intent
@@ -146,45 +187,47 @@ router.post('/stream', rateLimiter(60000, 15), async (req, res) => {
     }
 
   } catch (error) {
+    // F-16: never disguise a pre-stream failure as a successful stream.
     logger.error('[Chatbot Stream Route]', { error: error.message });
     if (!res.headersSent) {
-      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
+      return sendError(res, Object.assign(new Error('AI service temporarily unavailable'), { code: 'AI_UNAVAILABLE' }), 503);
     }
-    const fallbackReply = generateFallbackReply(message || '', context || {});
-    res.write(`data: ${JSON.stringify({ type: 'chunk', content: fallbackReply })}\n\n`);
-    res.write(`data: ${JSON.stringify({ type: 'done', model: 'fallback', conversationId: sid, sessionId: sid })}\n\n`);
+    res.write(`data: ${JSON.stringify({ type: 'error', error: 'AI service temporarily unavailable' })}\n\n`);
     res.end();
   }
 });
 
-// Conversation management
+// Conversation management (scoped to the caller's own conversations)
 router.get('/conversations', async (req, res) => {
   try {
     const conversations = await conversationMemory.list(
-      req.query.userId || 'anonymous',
-      req.query.orgId || 'default'
+      callerOf(req),
+      callerOrg(req),
     );
     res.json(conversations);
   } catch (error) {
-    res.json([]);
+    // F-16: a storage outage must not masquerade as "no conversations".
+    sendError(res, error);
   }
 });
 
 router.get('/conversations/:id/messages', async (req, res) => {
   try {
+    if (!(await ownConversationOrDeny(req, res))) return;
     const messages = await conversationMemory.getAllMessages(req.params.id);
     res.json(messages);
   } catch (error) {
-    res.json([]);
+    sendError(res, error);
   }
 });
 
 router.delete('/conversations/:id', async (req, res) => {
   try {
+    if (!(await ownConversationOrDeny(req, res))) return;
     await conversationMemory.delete(req.params.id);
     res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to delete conversation' });
+    sendError(res, error);
   }
 });
 
@@ -192,19 +235,20 @@ router.post('/conversations/:id/title', async (req, res) => {
   try {
     const { title } = req.body;
     if (!title || typeof title !== 'string') {
-      return res.status(400).json({ error: 'Title required' });
+      return sendError(res, Object.assign(new Error('Title required'), { code: 'VALIDATION_ERROR' }), 400);
     }
+    if (!(await ownConversationOrDeny(req, res))) return;
     await conversationMemory.updateTitle(req.params.id, title);
     res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to update title' });
+    sendError(res, error);
   }
 });
 
 router.post('/clear', (req, res) => {
   const { sessionId } = req.body;
   if (!sessionId || typeof sessionId !== 'string' || sessionId.length > 200) {
-    return res.status(400).json({ error: 'Valid sessionId required' });
+    return sendError(res, Object.assign(new Error('Valid sessionId required'), { code: 'VALIDATION_ERROR' }), 400);
   }
   aiRouter.clearConversation(sessionId);
   res.json({ success: true });
@@ -218,6 +262,17 @@ router.get('/health', (req, res) => {
     tools: ['streaming', 'conversations', 'tool-calling']
   });
 });
+
+/**
+ * Appends the outage disclaimer to a deterministic fallback reply, exactly
+ * once. Every AI-outage response must carry this label (A6) — topic branches
+ * below must NOT embed their own copy.
+ */
+function withOfflineNote(reply) {
+  const note = '*Note: The AI service is temporarily offline. This is a local fallback response based on live data.*';
+  if (typeof reply !== 'string') return note;
+  return reply.includes('temporarily offline') ? reply : `${reply}\n\n${note}`;
+}
 
 function generateFallbackReply(message, context) {
   const msg = (message || '').toLowerCase();
@@ -250,7 +305,14 @@ function generateFallbackReply(message, context) {
   }
 
   if (msg.includes('ehi') || msg.includes('health index') || msg.includes('score')) {
-    return `The current Environmental Health Index (EHI) is **${ehi ?? 'N/A'}**. ${ehi >= 80 ? 'Conditions are **excellent**.' : ehi >= 60 ? 'Conditions are **good**.' : ehi >= 40 ? 'Conditions are **moderate**. Consider improving ventilation.' : 'Conditions are **poor**. Take action to reduce pollution sources.'}`;
+    const cat = ehiCategory(ehi);
+    const advice = cat === 'Excellent' ? 'Conditions are **excellent**.'
+      : cat === 'Good' ? 'Conditions are **good**.'
+      : cat === 'Moderate' ? 'Conditions are **moderate**. Consider improving ventilation.'
+      : cat === 'Poor' ? 'Conditions are **poor**. Take action to reduce pollution sources.'
+      : cat === 'Critical' ? 'Conditions are **critical**. Take immediate action.'
+      : '';
+    return `The current Environmental Health Index (EHI) is **${ehi ?? 'N/A'}**. ${advice}`.trim();
   }
 
   if (msg.includes('pm2.5') || msg.includes('pm25') || msg.includes('air quality') || msg.includes('air')) {
@@ -275,7 +337,7 @@ function generateFallbackReply(message, context) {
     return 'Hello! I can help you understand your environmental data. Ask about air quality (PM2.5), water conditions (pH), the EHI score, trends, anomalies, compliance, or recommendations.';
   }
 
-  return `I can help with environmental monitoring. Try asking about:\n- Air quality / PM2.5 levels\n- Water pH conditions\n- EHI score\n- Trends and anomalies\n- Compliance limits\n- Recommendations\n\n*Note: The AI service is temporarily offline. This is a local fallback response based on live data.*`;
+  return `I can help with environmental monitoring. Try asking about:\n- Air quality / PM2.5 levels\n- Water pH conditions\n- EHI score\n- Trends and anomalies\n- Compliance limits\n- Recommendations`;
 }
 
 module.exports = router;

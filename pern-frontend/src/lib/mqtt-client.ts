@@ -11,6 +11,9 @@ export interface SensorData {
   device: string;
   timestamp: number;
   sensors: Record<string, number>;
+  // Declared provenance of the payload ('measured' | 'simulated' | …) when
+  // the publisher supplies it — lets consumers reject simulator output.
+  provenance?: string;
 }
 
 export interface ActuatorStatus {
@@ -93,7 +96,9 @@ export class PERN_MQTT_Client {
 
     return new Promise((resolve) => {
       this.connecting = true;
-      const backoff = Math.min(3000 * Math.pow(2, this.reconnectAttempts), 30000);
+      // Exponential backoff with ±25% jitter so clients do not reconnect in lockstep (F-22)
+      const baseBackoff = Math.min(3000 * Math.pow(2, this.reconnectAttempts), 30000);
+      const backoff = Math.round(baseBackoff * (0.75 + Math.random() * 0.5));
       let settled = false;
 
       const connectionTimeout = setTimeout(() => {
@@ -152,6 +157,7 @@ export class PERN_MQTT_Client {
                 device,
                 timestamp: payload.timestamp || Date.now(),
                 sensors: payload.sensors,
+                provenance: typeof payload.provenance === 'string' ? payload.provenance : undefined,
               };
               this.notifyListeners(data);
               this.notifyDeviceListeners({ device, timestamp: data.timestamp });

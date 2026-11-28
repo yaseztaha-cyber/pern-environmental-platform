@@ -7,6 +7,7 @@ import { sensorNodes } from "../../data/content";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useSceneGate } from "../../hooks/useSceneGate";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import { useWeakGpu } from "../../hooks/useWeakGpu";
 import { WarmFrame } from "./WarmFrame";
 
 function latLonToVec3(lat: number, lon: number, radius: number) {
@@ -666,15 +667,16 @@ export const HeroScene = memo(function HeroScene() {
   const { inView } = useSceneGate(containerRef, "600px");
   const isMobile = useMediaQuery("(max-width: 767px)");
   const reducedMotion = usePrefersReducedMotion();
-  const count = isMobile ? 300 : 900;
+  const weakGpu = useWeakGpu();
+  const count = weakGpu ? 320 : isMobile ? 300 : 900;
 
   return (
     <div ref={containerRef} className="absolute inset-0 z-0">
       <Canvas
         frameloop={reducedMotion || !inView ? "never" : "always"}
-        dpr={[1, isMobile ? 1 : 1.2]}
+        dpr={weakGpu ? 1 : [1, isMobile ? 1 : 1.2]}
         camera={{ position: [0, 0, 6.5], fov: 45 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        gl={{ antialias: !weakGpu, alpha: true, powerPreference: "high-performance" }}
       >
         <SceneContent particleCount={count} />
         <WarmFrame />

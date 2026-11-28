@@ -102,22 +102,31 @@ export function holtWinters(
     };
   }
 
-  const seasonal: number[] = [];
+  const seasonal: number[] = new Array(seasonLength).fill(0);
   let level = data.slice(0, seasonLength).reduce((a, b) => a + b, 0) / seasonLength;
   let trend = (data.slice(seasonLength, seasonLength * 2).reduce((a, b) => a + b, 0) / seasonLength - level) / seasonLength;
 
+  // Seasonal ratios are per-weekday column means (R3 baseline eval fix:
+  // per-day ratio slots made the level read a frozen first-week anchor).
   const firstSeasonAvg = level || 1;
-  for (let i = 0; i < data.length; i++) {
-    seasonal[i] = firstSeasonAvg > 0 ? data[i] / firstSeasonAvg : 1;
+  for (let k = 0; k < seasonLength; k++) {
+    let sum = 0;
+    let count = 0;
+    for (let i = k; i < data.length; i += seasonLength) {
+      sum += data[i];
+      count++;
+    }
+    const columnMean = count > 0 ? sum / count : level;
+    seasonal[k] = firstSeasonAvg > 0 ? columnMean / firstSeasonAvg : 1;
   }
 
   const smoothed: number[] = [];
   for (let i = 0; i < data.length; i++) {
-    const prevLevel = level;
-    level = alpha * (data[i] / seasonal[i]) + (1 - alpha) * (level + trend);
-    trend = beta * (level - prevLevel) + (1 - beta) * trend;
     const seasonIdx = i % seasonLength;
-    seasonal[i] = gamma * (data[i] / level) + (1 - gamma) * seasonal[seasonIdx];
+    const prevLevel = level;
+    level = alpha * (data[i] / seasonal[seasonIdx]) + (1 - alpha) * (level + trend);
+    trend = beta * (level - prevLevel) + (1 - beta) * trend;
+    seasonal[seasonIdx] = gamma * (data[i] / level) + (1 - gamma) * seasonal[seasonIdx];
     smoothed.push(level + trend);
   }
 
@@ -125,9 +134,12 @@ export function holtWinters(
     smoothed,
     forecast: (steps) => {
       const predictions: number[] = [];
+      // Damped trend (phi = 0.9, measured in benchmark/evaluation-results):
+      // undamped trend*h extrapolation over-runs at long horizons.
+      const dampFactor = (1 - Math.pow(0.9, steps)) / 0.1;
       for (let h = 1; h <= steps; h++) {
         const seasonIdx = (data.length + h - 1) % seasonLength;
-        predictions.push((level + trend * h) * (seasonal[seasonIdx] || 1));
+        predictions.push((level + trend * dampFactor) * (seasonal[seasonIdx] || 1));
       }
       const predicted = predictions[0] || 0;
       const uncertainty = Math.abs(predicted) * 0.15 * Math.sqrt(steps);
@@ -231,9 +243,13 @@ export function generateAdvancedPrediction(
   data: number[],
   horizon: number,
   weights?: EnsembleWeights
-): PredictionResult {
+): PredictionResult | null {
+  // Zero real readings → no prediction, not a fabricated value 50. The
+  // mean fallback below applies only when at least one real reading exists.
+  if (data.length === 0) return null;
+
   if (data.length < 3) {
-    const avg = data.length > 0 ? data.reduce((a, b) => a + b, 0) / data.length : 50;
+    const avg = data.reduce((a, b) => a + b, 0) / data.length;
     return {
       value: Math.round(avg * 10) / 10,
       upperBound: Math.round(avg * 1.2 * 10) / 10,

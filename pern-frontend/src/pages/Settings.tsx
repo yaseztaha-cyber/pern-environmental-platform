@@ -2,18 +2,717 @@ import { useState, useEffect, useCallback } from 'react';
 import { testNtfyNotification } from '../lib/ntfy';
 const isLogtoConfigured = false;
 import { useAuth } from '../lib/auth-context';
+import { useOrganization } from '../lib/organization-context';
 import { useI18n } from '../lib/i18n';
-import { PageHeader, Card, Pill, Btn, SectionTitle, Toggle } from '../components/ui';
+import { PageHeader, Card, Pill, Btn, SectionTitle, Toggle, LoadingState } from '../components/ui';
+import { Skeleton } from '../components/Skeleton';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { UserRole } from '../lib/roles';
 import { ROLE_LABELS } from '../lib/roles';
 import { useAnimationsEnabled } from '../hooks/useAnimationsEnabled';
 import {
   Shield, Bell, Wifi, User, Palette, Zap, Server,
   Sun, Moon, MonitorSmartphone, BarChart3,
-  CheckCircle2, AlertTriangle,
+  CheckCircle2, AlertTriangle, KeyRound, Sliders,
+  History, Database, Building2, Eye, Image,
+  ShieldCheck, ShieldOff,
 } from 'lucide-react';
 
 import { apiClient } from '../lib/api-client';
+
+const API = import.meta.env.VITE_API_URL || '';
+
+/* ---------- Merged from pages/Sessions.tsx (Sessions tab) ---------- */
+
+interface SessionRow {
+  id: string;
+  user_id: string;
+  user_agent: string;
+  ip: string;
+  created_at: string;
+  last_active_at: string;
+  revoked: boolean;
+}
+
+function SessionsPanel() {
+  const { t } = useI18n();
+  const [sessions, setSessions] = useState<SessionRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [revoking, setRevoking] = useState<string | null>(null);
+
+  const getToken = () => {
+    try { return sessionStorage.getItem('pern_auth_token') || ''; } catch { return ''; }
+  };
+
+  const fetchSessions = useCallback(async () => {
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/api/auth/sessions`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSessions(Array.isArray(data) ? data : []);
+      }
+    } catch { /* ignore */ }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchSessions(); }, [fetchSessions]);
+
+  const handleRevoke = async (id: string) => {
+    setRevoking(id);
+    try {
+      const token = getToken();
+      await fetch(`${API}/api/auth/sessions/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      fetchSessions();
+    } catch { /* ignore */ }
+    setRevoking(null);
+  };
+
+  const activeSessions = sessions.filter(s => !s.revoked);
+  const revokedSessions = sessions.filter(s => s.revoked);
+
+  if (loading) return <LoadingState />;
+
+  return (
+    <div>
+      <Card className="p-6 mb-6">
+        <div className="flex items-center gap-2 mb-4">
+          <AlertTriangle size={16} className="text-[var(--amber)]" />
+          <span className="text-sm text-[var(--text-secondary)]">{t('sessions.warning', 'Revoking a session will immediately log out that device.')}</span>
+        </div>
+      </Card>
+
+      <Card className="overflow-hidden mb-6">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-[var(--border)] text-[var(--text-tertiary)] text-left">
+              <th className="px-4 py-3 font-medium">{t('sessions.ip', 'IP')}</th>
+              <th className="px-4 py-3 font-medium">{t('sessions.userAgent', 'User Agent')}</th>
+              <th className="px-4 py-3 font-medium">{t('sessions.created', 'Created')}</th>
+              <th className="px-4 py-3 font-medium">{t('sessions.lastActive', 'Last Active')}</th>
+              <th className="px-4 py-3 font-medium text-right">{t('sessions.action', 'Action')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activeSessions.length === 0 && (
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-[var(--text-tertiary)]">{t('sessions.noActive', 'No active sessions')}</td></tr>
+            )}
+            {activeSessions.map((s, i) => (
+              <tr key={s.id} className={`border-b border-[var(--border)] ${i === 0 ? 'bg-[var(--emerald)]/5' : ''}`}>
+                <td className="px-4 py-3 font-mono text-xs">{s.ip || '—'}</td>
+                <td className="px-4 py-3 text-xs max-w-[250px] truncate">{s.user_agent || '—'}</td>
+                <td className="px-4 py-3 text-xs">{s.created_at ? new Date(s.created_at).toLocaleString() : '—'}</td>
+                <td className="px-4 py-3 text-xs">{s.last_active_at ? new Date(s.last_active_at).toLocaleString() : '—'}</td>
+                <td className="px-4 py-3 text-right">
+                  <Btn
+                    variant="danger"
+                    size="sm"
+                    onClick={() => handleRevoke(s.id)}
+                    disabled={revoking === s.id}
+                  >
+                    {revoking === s.id ? t('common.revoking', 'Revoking...') : t('sessions.revoke', 'Revoke')}
+                  </Btn>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+
+      {revokedSessions.length > 0 && (
+        <>
+          <h3 className="section-label mb-3">{t('sessions.revoked', 'Revoked Sessions')}</h3>
+          <Card className="overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[var(--border)] text-[var(--text-tertiary)] text-left">
+                  <th className="px-4 py-3 font-medium">{t('sessions.ip', 'IP')}</th>
+                  <th className="px-4 py-3 font-medium">{t('sessions.userAgent', 'User Agent')}</th>
+                  <th className="px-4 py-3 font-medium">{t('sessions.created', 'Created')}</th>
+                  <th className="px-4 py-3 font-medium">{t('sessions.status', 'Status')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {revokedSessions.map((s) => (
+                  <tr key={s.id} className="border-b border-[var(--border)] opacity-60">
+                    <td className="px-4 py-3 font-mono text-xs">{s.ip || '—'}</td>
+                    <td className="px-4 py-3 text-xs max-w-[250px] truncate">{s.user_agent || '—'}</td>
+                    <td className="px-4 py-3 text-xs">{s.created_at ? new Date(s.created_at).toLocaleString() : '—'}</td>
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-[var(--rose-dim)] text-[var(--rose)]">
+                        {t('sessions.revokedLabel', 'Revoked')}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Merged from pages/TwoFactorSetup.tsx (Security tab) ---------- */
+
+function TwoFactorPanel() {
+  const { t } = useI18n();
+  const [status, setStatus] = useState<'idle' | 'qr' | 'verifying' | 'enabled' | 'disabling'>('idle');
+  const [qrCode, setQrCode] = useState('');
+  const [secret, setSecret] = useState('');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const getToken = () => {
+    try { return localStorage.getItem('pern_access_token') || ''; } catch { return ''; }
+  };
+
+  const fetchStatus = useCallback(async () => {
+    try {
+      const token = getToken();
+      if (!token) return;
+      const res = await fetch(`${API}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.twoFactorEnabled) setStatus('enabled');
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => { fetchStatus(); }, [fetchStatus]);
+
+  const handleSetup = async () => {
+    setError('');
+    setSuccess('');
+    setLoading(true);
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/api/auth/2fa/setup`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Setup failed');
+      setQrCode(data.qrCode);
+      setSecret(data.secret);
+      setStatus('qr');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Setup failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerify = async () => {
+    if (!code || code.length !== 6) {
+      setError('Enter a valid 6-digit code');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/api/auth/2fa/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Verification failed');
+      setSuccess(t('twoFa.success'));
+      setStatus('enabled');
+      setCode('');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Verification failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDisable = async () => {
+    if (!code || code.length !== 6) {
+      setError('Enter a valid 6-digit code to disable');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/api/auth/2fa/disable`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Disable failed');
+      setSuccess(t('twoFa.disabled'));
+      setStatus('idle');
+      setCode('');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Disable failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in max-w-2xl">
+      <Card className="p-6 space-y-5">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[var(--radius-sm)] bg-[var(--emerald-dim)] flex items-center justify-center">
+            {status === 'enabled' ? <ShieldCheck size={20} className="text-[var(--emerald)]" /> : <Shield size={20} className="text-[var(--text-tertiary)]" />}
+          </div>
+          <div>
+            <div className="text-sm font-medium">{t(status === 'enabled' ? 'twoFa.enabled' : 'twoFa.notEnabled')}</div>
+          </div>
+        </div>
+
+        {status === 'idle' && (
+          <div className="space-y-4">
+            <p className="text-xs text-[var(--text-tertiary)]">
+              {t('twoFa.subtitle')}
+            </p>
+            <Btn onClick={handleSetup} disabled={loading} className="btn btn-primary">
+              <KeyRound size={14} /> {t('twoFa.setup')}
+            </Btn>
+          </div>
+        )}
+
+        {status === 'qr' && (
+          <div className="space-y-4">
+            <p className="text-xs text-[var(--text-secondary)]">{t('twoFa.scanQR')}</p>
+            {qrCode && (
+              <div className="flex justify-center">
+                <img src={qrCode} alt="QR Code" className="w-56 h-56 rounded-lg border border-[var(--border)]" />
+              </div>
+            )}
+            {secret && (
+              <div className="text-center">
+                <span className="text-[10px] text-[var(--text-disabled)]">Manual key: </span>
+                <code className="text-[10px] text-[var(--text-tertiary)] bg-[var(--surface)] px-2 py-0.5 rounded">{secret}</code>
+              </div>
+            )}
+            <div className="space-y-2">
+              <label className="text-xs text-[var(--text-tertiary)]">{t('twoFa.enterCode')}</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={code}
+                onChange={e => { setCode(e.target.value.replace(/\D/g, '')); setError(''); }}
+                className="w-full px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-sm text-center tracking-[0.3em] font-mono"
+                placeholder="000000"
+              />
+            </div>
+            <Btn onClick={handleVerify} disabled={loading || code.length !== 6} className="btn btn-primary w-full">
+              {loading ? '...' : t('twoFa.verify')}
+            </Btn>
+          </div>
+        )}
+
+        {status === 'enabled' && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-[var(--emerald)] text-xs font-medium">
+              <ShieldCheck size={14} /> {t('twoFa.enabled')}
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs text-[var(--text-tertiary)]">{t('twoFa.disableConfirm')}</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={code}
+                onChange={e => { setCode(e.target.value.replace(/\D/g, '')); setError(''); }}
+                className="w-full px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-sm text-center tracking-[0.3em] font-mono"
+                placeholder="000000"
+              />
+            </div>
+            <Btn onClick={handleDisable} disabled={loading || code.length !== 6} className="btn btn-danger w-full">
+              <ShieldOff size={14} /> {loading ? '...' : t('twoFa.disable')}
+            </Btn>
+          </div>
+        )}
+
+        {error && <div className="text-xs text-red-400 bg-red-400/10 px-3 py-2 rounded-[var(--radius-sm)]">{error}</div>}
+        {success && <div className="text-xs text-[var(--emerald)] bg-[var(--emerald)]/10 px-3 py-2 rounded-[var(--radius-sm)]">{success}</div>}
+      </Card>
+    </div>
+  );
+}
+
+/* ---------- Merged from pages/BrandingSettings.tsx (Branding tab) ---------- */
+
+function BrandingPanel() {
+  const { t } = useI18n();
+  const { currentOrganization } = useOrganization();
+  const [logoUrl, setLogoUrl] = useState('');
+  const [primaryColor, setPrimaryColor] = useState('#7c3aed');
+  const [companyName, setCompanyName] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState('');
+  const [error, setError] = useState('');
+
+  const getToken = () => {
+    try { return sessionStorage.getItem('pern_auth_token') || ''; } catch { return ''; }
+  };
+
+  const fetchBranding = useCallback(async () => {
+    if (!currentOrganization?.id) { setLoading(false); return; }
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/api/organizations/${currentOrganization.id}/branding`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setLogoUrl(data.logo_url || '');
+        setPrimaryColor(data.primary_color || '#7c3aed');
+        setCompanyName(data.company_name || '');
+      }
+    } catch { /* ignore */ }
+    setLoading(false);
+  }, [currentOrganization?.id]);
+
+  useEffect(() => { fetchBranding(); }, [fetchBranding]);
+
+  const handleSave = async () => {
+    if (!currentOrganization?.id) return;
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/api/organizations/${currentOrganization.id}/branding`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ logo_url: logoUrl, primary_color: primaryColor, company_name: companyName }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed');
+      }
+      setSuccess(t('branding.saved', 'Branding settings saved successfully'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save');
+    }
+    setSaving(false);
+  };
+
+  if (loading) return <LoadingState />;
+
+  if (!currentOrganization) {
+    return (
+      <Card className="p-8 text-center text-[var(--text-tertiary)]">{t('branding.noOrg', 'Select an organization first')}</Card>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <Card className="p-6">
+        <h3 className="section-label mb-4">{t('branding.configuration', 'Configuration')}</h3>
+
+        {error && <div className="mb-4 p-3 rounded bg-[var(--rose-dim)] text-[var(--rose)] text-sm">{error}</div>}
+        {success && <div className="mb-4 p-3 rounded bg-[var(--emerald-dim)] text-[var(--emerald)] text-sm">{success}</div>}
+
+        <div className="space-y-5">
+          <div>
+            <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] mb-2">
+              <Building2 size={14} /> {t('branding.companyName', 'Company Name')}
+            </label>
+            <input
+              type="text"
+              value={companyName}
+              onChange={e => setCompanyName(e.target.value)}
+              placeholder={t('branding.companyNamePlaceholder', 'Your Company Name')}
+              className="w-full px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none focus:border-[var(--emerald)]"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] mb-2">
+              <Image size={14} /> {t('branding.logoUrl', 'Logo URL')}
+            </label>
+            <input
+              type="url"
+              value={logoUrl}
+              onChange={e => setLogoUrl(e.target.value)}
+              placeholder="https://example.com/logo.png"
+              className="w-full px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none focus:border-[var(--emerald)]"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] mb-2">
+              <Palette size={14} /> {t('branding.primaryColor', 'Primary Color')}
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={primaryColor}
+                onChange={e => setPrimaryColor(e.target.value)}
+                className="w-10 h-10 rounded border border-[var(--border)] cursor-pointer"
+              />
+              <input
+                type="text"
+                value={primaryColor}
+                onChange={e => setPrimaryColor(e.target.value)}
+                className="flex-1 px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-sm font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--emerald)]"
+              />
+            </div>
+          </div>
+
+          <Btn variant="primary" onClick={handleSave} disabled={saving}>
+            {saving ? t('common.saving', 'Saving...') : t('common.save', 'Save')}
+          </Btn>
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <h3 className="section-label mb-4 flex items-center gap-2">
+          <Eye size={14} /> {t('branding.preview', 'Preview')}
+        </h3>
+        <div
+          className="rounded-[var(--radius-lg)] border border-[var(--border)] p-8 text-center transition-all duration-300"
+          style={{ borderColor: primaryColor }}
+        >
+          {logoUrl && (
+            <img
+              src={logoUrl}
+              alt="Logo"
+              className="h-16 mx-auto mb-4 object-contain"
+              onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+            />
+          )}
+          <div
+            className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-xl font-bold"
+            style={{ backgroundColor: primaryColor }}
+          >
+            {(companyName || 'P')[0].toUpperCase()}
+          </div>
+          <h2 className="text-lg font-bold mb-1" style={{ color: primaryColor }}>
+            {companyName || t('branding.defaultCompany', 'Your Company')}
+          </h2>
+          <p className="text-xs text-[var(--text-tertiary)]">{t('branding.previewDesc', 'This is how your branding will appear across the platform')}</p>
+          <button
+            className="mt-4 px-4 py-2 rounded-full text-white text-sm font-medium transition-colors"
+            style={{ backgroundColor: primaryColor }}
+          >
+            {t('branding.sampleButton', 'Sample Button')}
+          </button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ---------- Merged from pages/DataRetention.tsx (Retention tab) ---------- */
+
+interface RetentionPolicy {
+  id: number;
+  organization_id: string;
+  sensor: string;
+  retention_days: number;
+  enabled: boolean;
+}
+
+function RetentionPanel() {
+  const { t } = useI18n();
+  const [policies, setPolicies] = useState<RetentionPolicy[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [tableName, setTableName] = useState('');
+  const [retentionDays, setRetentionDays] = useState('90');
+  const [enabled, setEnabled] = useState(true);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [deleting, setDeleting] = useState<number | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+
+  const getToken = () => {
+    try { return sessionStorage.getItem('pern_auth_token') || ''; } catch { return ''; }
+  };
+
+  const fetchPolicies = useCallback(async () => {
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/api/data-retention`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPolicies(Array.isArray(data) ? data : []);
+      }
+    } catch { /* ignore */ }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchPolicies(); }, [fetchPolicies]);
+
+  const handleCreate = async () => {
+    setError('');
+    setSuccess('');
+    if (!tableName.trim()) { setError(t('retention.tableRequired', 'Table name is required')); return; }
+    const days = parseInt(retentionDays);
+    if (isNaN(days) || days < 1) { setError(t('retention.invalidDays', 'Retention days must be at least 1')); return; }
+
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/api/data-retention`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ table_name: tableName.trim(), retention_days: days, enabled }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed');
+      }
+      setSuccess(t('retention.created', 'Policy created successfully'));
+      setShowForm(false);
+      setTableName('');
+      setRetentionDays('90');
+      setEnabled(true);
+      fetchPolicies();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    setDeleting(id);
+    try {
+      const token = getToken();
+      await fetch(`${API}/api/data-retention/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      fetchPolicies();
+    } catch { /* ignore */ }
+    setDeleting(null);
+    setPendingDeleteId(null);
+  };
+
+  if (loading) return <LoadingState />;
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4">
+        <Btn variant="primary" onClick={() => setShowForm(!showForm)}>
+          {t('retention.addPolicy', 'Add Policy')}
+        </Btn>
+      </div>
+
+      <Card className="p-4 mb-6 border-[var(--amber)]/30 bg-[var(--amber-dim)]/30">
+        <div className="flex items-center gap-2">
+          <AlertTriangle size={16} className="text-[var(--amber)] shrink-0" />
+          <span className="text-sm text-[var(--amber)]">{t('retention.warning', 'Warning: Data deleted by retention policies cannot be recovered. Configure carefully.')}</span>
+        </div>
+      </Card>
+
+      {showForm && (
+        <Card className="p-6 mb-6">
+          <h3 className="section-label mb-4">{t('retention.newPolicy', 'New Retention Policy')}</h3>
+          {error && <div className="mb-4 p-3 rounded bg-[var(--rose-dim)] text-[var(--rose)] text-sm">{error}</div>}
+          {success && <div className="mb-4 p-3 rounded bg-[var(--emerald-dim)] text-[var(--emerald)] text-sm">{success}</div>}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="text-sm font-medium text-[var(--text-secondary)] mb-1 block">{t('retention.tableName', 'Table Name')}</label>
+              <input
+                type="text"
+                value={tableName}
+                onChange={e => setTableName(e.target.value)}
+                placeholder="sensor_readings"
+                className="w-full px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none focus:border-[var(--emerald)]"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-[var(--text-secondary)] mb-1 block">{t('retention.retentionDays', 'Retention Days')}</label>
+              <input
+                type="number"
+                value={retentionDays}
+                onChange={e => setRetentionDays(e.target.value)}
+                min="1"
+                className="w-full px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--emerald)]"
+              />
+            </div>
+            <div className="flex items-end gap-4">
+              <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                <Toggle checked={enabled} onChange={setEnabled} />
+                {t('retention.enabled', 'Enabled')}
+              </label>
+              <Btn variant="primary" onClick={handleCreate}>{t('common.create', 'Create')}</Btn>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <Card className="overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-[var(--border)] text-[var(--text-tertiary)] text-left">
+              <th className="px-4 py-3 font-medium">{t('retention.tableName', 'Table Name')}</th>
+              <th className="px-4 py-3 font-medium">{t('retention.retentionDays', 'Retention Days')}</th>
+              <th className="px-4 py-3 font-medium">{t('retention.enabled', 'Enabled')}</th>
+              <th className="px-4 py-3 font-medium text-right">{t('retention.action', 'Action')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {policies.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-12 text-center text-[var(--text-tertiary)]">
+                  <Database size={32} className="mx-auto mb-2 opacity-30" />
+                  {t('retention.noPolicies', 'No retention policies configured')}
+                </td>
+              </tr>
+            )}
+            {policies.map((p) => (
+              <tr key={p.id} className="border-b border-[var(--border)]">
+                <td className="px-4 py-3 font-mono text-xs">{p.sensor}</td>
+                <td className="px-4 py-3">{p.retention_days} {t('retention.days', 'days')}</td>
+                <td className="px-4 py-3">
+                  <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded-full ${p.enabled ? 'bg-[var(--emerald-dim)] text-[var(--emerald)]' : 'bg-[var(--surface)] text-[var(--text-tertiary)]'}`}>
+                    {p.enabled ? t('common.active', 'Active') : t('common.inactive', 'Inactive')}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <Btn
+                    variant="danger"
+                    size="sm"
+                    onClick={() => setPendingDeleteId(p.id)}
+                    disabled={deleting === p.id}
+                    aria-label={t('retention.deletePolicy', 'Delete retention policy {id}', { id: p.id })}
+                  >
+                    {deleting === p.id ? t('common.deleting', 'Deleting...') : t('common.delete', 'Delete')}
+                  </Btn>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        title={t('confirm.deleteTitle', 'Delete this item?')}
+        message={t('retention.deleteConfirm', 'Delete retention policy {id}?', { id: pendingDeleteId ?? '' })}
+        confirmLabel={t('confirm.delete', 'Delete')}
+        onConfirm={() => pendingDeleteId !== null && handleDelete(pendingDeleteId)}
+        onCancel={() => setPendingDeleteId(null)}
+      />
+    </div>
+  );
+}
+
+type SettingsTab = 'general' | 'sessions' | 'security' | 'branding' | 'retention';
 
 function ls<T>(key: string, fallback: T): T {
   try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : fallback; } catch { return fallback; }
@@ -78,6 +777,13 @@ function Select({
 export default function SettingsPage() {
   const { user } = useAuth();
   const { t } = useI18n();
+  const [activeTab, setActiveTab] = useState<SettingsTab>('general');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 300);
+    return () => clearTimeout(timer);
+  }, []);
 
   // ── Appearance ──
   const [theme, setTheme] = useState<ThemeChoice>(() => ls('pern_theme', 'dark'));
@@ -165,6 +871,24 @@ export default function SettingsPage() {
     return h > 0 ? `${h}h ${m}m` : `${m}m`;
   };
 
+  if (loading) {
+    return (
+      <div className="max-w-[1200px] mx-auto space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+              <Skeleton className="h-4 w-32 mb-4" />
+              <Skeleton className="h-10 w-full mb-2" />
+              <Skeleton className="h-10 w-full mb-2" />
+              <Skeleton className="h-10 w-3/4" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-[1200px] mx-auto">
       <PageHeader
@@ -179,6 +903,26 @@ export default function SettingsPage() {
         }
       />
 
+      <div className="flex gap-1 mb-6 p-1 rounded-lg overflow-x-auto" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+        {([
+          { id: 'general' as const, label: t('settings.tabs.general', 'General'), icon: <Sliders size={14} /> },
+          { id: 'sessions' as const, label: t('settings.tabs.sessions', 'Sessions'), icon: <History size={14} /> },
+          { id: 'security' as const, label: t('settings.tabs.security', 'Security'), icon: <KeyRound size={14} /> },
+          { id: 'branding' as const, label: t('settings.tabs.branding', 'Branding'), icon: <Palette size={14} /> },
+          { id: 'retention' as const, label: t('settings.tabs.retention', 'Data Retention'), icon: <Database size={14} /> },
+        ]).map(tab => (
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all whitespace-nowrap ${
+              activeTab === tab.id
+                ? 'bg-[var(--emerald)]/15 text-[var(--emerald)]'
+                : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
+            }`}>
+            {tab.icon} {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'general' && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* ── 1. Appearance ── */}
@@ -395,6 +1139,13 @@ export default function SettingsPage() {
                 {isLogtoConfigured ? t('settings.mode.real', 'Real authentication required') : t('settings.mode.demo', 'Demo login (no backend auth)')}
               </span>
             </Row>
+            <button
+              onClick={() => setActiveTab('security')}
+              className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-xs)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--emerald)] transition-colors mt-2 w-full"
+            >
+              <KeyRound size={14} className="text-[var(--emerald)]" />
+              <span className="text-xs font-medium">{t('twoFa.setup', 'Set Up 2FA')}</span>
+            </button>
           </div>
         </Card>
 
@@ -443,6 +1194,11 @@ export default function SettingsPage() {
           </div>
         </Card>
       </div>
+      )}
+      {activeTab === 'sessions' && <SessionsPanel />}
+      {activeTab === 'security' && <TwoFactorPanel />}
+      {activeTab === 'branding' && <BrandingPanel />}
+      {activeTab === 'retention' && <RetentionPanel />}
     </div>
   );
 }

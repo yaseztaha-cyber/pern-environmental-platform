@@ -32,7 +32,10 @@ describe('Rate Limiter', () => {
 
     expect(res.status).toHaveBeenCalledWith(429);
     expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ error: expect.any(String) })
+      expect.objectContaining({
+        success: false,
+        error: expect.objectContaining({ code: 'RATE_LIMITED' }),
+      })
     );
   });
 
@@ -232,71 +235,169 @@ describe('DB In-Memory Fallback', () => {
   });
 });
 
-// ---- Actuator Command Validation ----
-describe('Actuator Command Logic', () => {
-  it('validates required fields', () => {
-    const required = ['deviceId', 'actuator', 'command'];
-    const payload = {};
+// ---- Actuator Command Route (ship-path, F-19) ----
+describe('Actuator command route', () => {
+  const request = require('supertest');
+  const express = require('express');
+  const db = require('../db');
+  const actuatorsRouter = require('../routes/actuators');
 
-    const missing = required.filter(f => !payload[f]);
-    expect(missing).toEqual(['deviceId', 'actuator', 'command']);
+  function makeApp() {
+    const app = express();
+    app.use(express.json());
+    app.use((req, res, next) => {
+      req.user = { sub: 'op-1', role: 'operator' };
+      req.orgId = 'org-a';
+      next();
+    });
+    app.use('/actuators', actuatorsRouter);
+    return app;
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('rejects a command with missing fields (canonical 400)', async () => {
+    const res = await request(makeApp()).post('/actuators/command').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('validates command values', () => {
-    const validCommands = ['on', 'off', 'set'];
-    expect(validCommands.includes('on')).toBe(true);
-    expect(validCommands.includes('off')).toBe(true);
-    expect(validCommands.includes('set')).toBe(true);
-    expect(validCommands.includes('toggle')).toBe(false);
-  });
-});
-
-// ---- Organization Validation ----
-describe('Organization Validation', () => {
-  it('requires id and name for creation', () => {
-    const org = { id: 'org-1', name: 'Test Org' };
-    expect(org.id).toBeTruthy();
-    expect(org.name).toBeTruthy();
-
-    const invalid = { name: 'No ID' };
-    expect(invalid.id).toBeUndefined();
+  it('rejects an unsupported command value', async () => {
+    const res = await request(makeApp())
+      .post('/actuators/command')
+      .send({ deviceId: 'd1', actuator: 'fan', command: 'toggle' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/on, off, set/);
   });
 
-  it('validates team member roles', () => {
-    const validRoles = ['admin', 'member', 'viewer'];
-    expect(validRoles.includes('admin')).toBe(true);
-    expect(validRoles.includes('member')).toBe(true);
-    expect(validRoles.includes('viewer')).toBe(true);
-    expect(validRoles.includes('superadmin')).toBe(false);
-  });
-});
-
-// ---- Alert Rule Validation ----
-describe('Alert Rule Validation', () => {
-  it('validates severity levels', () => {
-    const validSeverities = ['info', 'warning', 'critical'];
-    expect(validSeverities.includes('info')).toBe(true);
-    expect(validSeverities.includes('warning')).toBe(true);
-    expect(validSeverities.includes('critical')).toBe(true);
-    expect(validSeverities.includes('fatal')).toBe(false);
-  });
-
-  it('validates notification channels', () => {
-    const validChannels = ['ntfy', 'email', 'slack', 'sms', 'in-app'];
-    expect(validChannels.includes('ntfy')).toBe(true);
-    expect(validChannels.includes('email')).toBe(true);
-    expect(validChannels.includes('slack')).toBe(true);
-    expect(validChannels.includes('sms')).toBe(true);
-    expect(validChannels.includes('in-app')).toBe(true);
+  it('accepts a valid command and warns honestly when MQTT is offline', async () => {
+    vi.spyOn(db, 'logActuatorCommand').mockResolvedValue({});
+    const res = await request(makeApp())
+      .post('/actuators/command')
+      .send({ deviceId: 'd1', actuator: 'fan', command: 'on' });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    // No MQTT client is mounted on the test app — the response must say so.
+    expect(res.body.warning).toMatch(/offline/i);
   });
 });
 
-// ---- User Validation ----
-describe('User Validation', () => {
-  it('validates user roles', () => {
-    const validRoles = ['admin', 'member', 'viewer'];
-    expect(validRoles.includes('admin')).toBe(true);
-    expect(validRoles.includes('viewer')).toBe(true);
+// ---- Advanced Alert Rules Route (ship-path, F-19) ----
+describe('Advanced alert rules route', () => {
+  const request = require('supertest');
+  const express = require('express');
+  const db = require('../db');
+  const alertRulesRouter = require('../routes/alert-rules');
+
+  function makeApp() {
+    const app = express();
+    app.use(express.json());
+    app.use((req, res, next) => {
+      req.user = { sub: 'sup-1', role: 'supervisor' };
+      req.orgId = 'org-a';
+      next();
+    });
+    app.use('/alert-rules', alertRulesRouter);
+    return app;
+  }
+
+  beforeEach(() => {
+    // Never touch the live DB from a unit test — force the in-memory path.
+    vi.spyOn(db, 'isAvailable').mockReturnValue(false);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('rejects a rule without a name or conditions', async () => {
+    const res = await request(makeApp()).post('/alert-rules').send({ name: 'x' });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('creates a rule with defaults and org scoping applied', async () => {
+    const res = await request(makeApp())
+      .post('/alert-rules')
+      .send({ name: 'PM2.5 high', conditions: [{ sensor: 'pm25', operator: '>', value: 35 }] });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.rule.logic).toBe('AND');
+    expect(res.body.rule.cooldown_minutes).toBe(15);
+    expect(res.body.rule.enabled).toBe(true);
+    expect(res.body.rule.organization_id).toBe('org-a');
+  });
+});
+
+// ---- Organization Validation Route (ship-path, F-19) ----
+describe('Organization routes', () => {
+  const request = require('supertest');
+  const express = require('express');
+  const db = require('../db');
+  const organizationsRouter = require('../routes/organizations');
+
+  function makeApp() {
+    const app = express();
+    app.use(express.json());
+    app.use((req, res, next) => {
+      req.user = { sub: 'adm-1', role: 'admin' };
+      req.orgId = 'org-a';
+      next();
+    });
+    app.use('/organizations', organizationsRouter);
+    return app;
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('requires id and name when creating an organization', async () => {
+    const res = await request(makeApp()).post('/organizations').send({ name: 'No ID' });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects an invalid team-member role', async () => {
+    const res = await request(makeApp())
+      .put('/organizations/org-1/members/u-1/role')
+      .send({ role: 'superadmin' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/Invalid role/);
+  });
+
+  it('accepts a valid role change', async () => {
+    vi.spyOn(db, 'updateTeamMemberRole').mockResolvedValue({});
+    const res = await request(makeApp())
+      .put('/organizations/org-1/members/u-1/role')
+      .send({ role: 'viewer' });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
+});
+
+// ---- Users Route Validation (ship-path, F-19) ----
+describe('Users route validation', () => {
+  const request = require('supertest');
+  const express = require('express');
+  const usersRouter = require('../routes/users');
+
+  function makeApp() {
+    const app = express();
+    app.use(express.json());
+    app.use((req, res, next) => {
+      req.user = { sub: 'adm-1', role: 'admin' };
+      next();
+    });
+    app.use('/users', usersRouter);
+    return app;
+  }
+
+  it('rejects an invalid user payload with the canonical envelope', async () => {
+    const res = await request(makeApp()).post('/users').send({ email: 'not-an-email' });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(Array.isArray(res.body.error.details)).toBe(true);
   });
 });
 
@@ -317,7 +418,7 @@ describe('RBAC Middleware', () => {
 
   it('requireRole allows matching role in enforce mode', () => {
     process.env.ENFORCE_AUTH = 'true';
-    const middleware = requireRole('admin', 'manager');
+    const middleware = requireRole('admin', 'supervisor');
     const req = { user: { role: 'admin' } };
     const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
     let called = false;

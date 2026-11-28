@@ -1,0 +1,49 @@
+{
+  "track": "Virtual-Sensor-Inventory",
+  "generated": "2026-10-23 (Mission R2 Phase A/B exploration agents; verified by earlier bookmark commit 99c4f7f state + remediation pass of 2026-10-23)",
+  "scope": "Every virtual sensor / derived indicator pipeline in PERN v3: served estimator stack, composite indices, synthetic fallbacks, and their test coverage. Machine-readable companion to docs/audit/VIRTUAL_SENSOR_VALIDATION_PLAN.md.",
+  "virtual_sensor_estimators_served": [
+    { "id": "vs_s5p", "name": "Sentinel-5P/CAMS satellite cell", "backend": "services/satellite-engine.js createVirtualSensor/listVirtualSensors/scheduleRegionalScan/dropVirtualSensor", "routes": "routes/global-v3.js /api/v3/virtual-sensors (CRUD + /schedule + /scan-region)", "persistence": "virtual_sensors table via models/data.js, organization_id-scoped (additive migration in models/connection.js)", "provenance": "external_observation | simulated (labeled per row after R-DI-02 remediation)", "fallback_data": "synthetic AOI generator labeled simulated; no CAMS/SCAO API key in dev" },
+    { "id": "vs_disaster", "name": "Disaster hotspot cell", "backend": "services/disaster-engine.js (route-dispatched)", "provenance": "labeled simulated for flood/seismic synthetic panels", "fallback_data": "synthetic labeled rows" },
+    { "id": "vs_wind_plume", "name": "Wind/plume advection cell", "backend": "services/wind-engine.js", "honesty": "no-forecast => available:false 'wind_forecast_unavailable'; plume refuses default {3,180} => 'no_real_wind_data' (2026-10-23)", "provenance": "findUpstreamSources stamps provenance:'simulated'" }
+  ],
+  "pipeline_positions": [
+    { "layer": "transport", "components": ["MQTT adapter (pern-backend/adapters)", "HTTP adapter :3002", "WebSocket adapter :8080", "pern-edge/agent.js flush via /api/v3/ingest"], "note": "all transports funnel into server.js ingestReading -> sanitizeSensors -> resolveIngestProvenance -> sanitizeTimestamp -> saveSensorReading" },
+    { "layer": "ingest", "function": "server.js ingestReading lines 234-330 (fire-and-forget persist, MQTT republish, WS broadcast, automation/alert/anomaly hooks)" },
+    { "layer": "etl", "function": "services/feature-etl.js buildFeatureVector (skips persisting simulated samples, keeps labeling; skippedSimulated counter)", "persist": "feature_vectors table" },
+    { "layer": "indices", "served": ["EHI composite backend services/analysis-engine.js + lib/ehi-category.js", "compliance getTrends (compliance_rate:null when empty window)", "trust engine scoring services/trust-engine.js"], "client": ["scientific-ehi.ts", "virtual-sensors.ts (EHI, WQI)"] },
+    { "layer": "ai", "components": ["pern-ai FastAPI :8001 /v1/forecast +v1/confidence (422 on missing features)", "backend ai-analysis.js + ai-briefing.js + ai-copilot.js (confidence:null on no evidence)", "anomalyDetector + broadcastAlert dashboards"] },
+    { "layer": "prometheus", "routes": "pern-backend/routes/index.js mount order (readings, sensors, ehi-history, v3 virtual-sensors, persistence, chatbot, keys)" }
+  ],
+  "composite_indices": [
+    { "id": "aqi", "canonical": "pern-frontend/src/lib/epa-standards.ts epaAQI PM2.5 table (EPA 2024 final rule, 89 FR 16202 eff 2024-05-06; R-F4 applied 2026-10-22, replaced legacy 2012 table)", "verification": "benchmark/integrity/d3_indices_integrity.js 30 checks ALL PASS; spot values 12->56, 25->81, 130->205, 150.4->226, 250.4->351, 500.4->500; parity fixture ehi-aqi.json", "known_gap": "AQI existed ONLY client-side until 2026-10-23; server-side consumers receive EHI/air sub-indices derived from the same fixture (compliance getTrends uses the re-anchored 9.0 air band)" },
+    { "id": "ehi", "canonical": "backend analysis-engine.js + frontend scientific-ehi.ts weights 30/25/20/15/10, bands Excellent>=80/Good>=60/Moderate>=40/Poor>=20/Critical<20, clamped 18-96; air sub-index anchor moved 35.4 -> 9.0 ug/m3 Good boundary (2026-10-23)", "verification": "cross-runtime parity via parity-fixtures/ehi-aqi.json; backend ehi-aqi-parity tests + frontend parity tests green" },
+    { "id": "wqi", "canonical": "epa-standards.nsfWQI (frontend) canonical NSF; virtual-sensors.calculateWQI + Dashboard pH-deviation fallback documented project-specific" },
+    { "id": "trust", "canonical": "services/trust-engine.js; B4 gate: insufficient evidence => overall:null reason 'insufficient_evidence'; calibration undeclared => excluded (no 0.5 pad); freshness future timestamps rejected; spatial needs <50km + >=2 pairs; scores clamped [0.1,0.98]", "verification": "__tests__/trust-honesty.test.js + trust-engine-b4/ai-confidence/honest-fallbacks all green" }
+  ],
+  "tiered_client_estimators": [
+    { "tier": "1", "files": ["tier1.ts"], "fixed": "vhi proper Rothfusz with NWS adjustments (degC -> degF -> degC, applied when T_F >= 80); vat follows BOM apparent temperature (no wind term misuse of RH)" },
+    { "tier": "2", "files": ["tier2.ts"], "fixed": "air sub-index cutoffs aligned to EPA 2024 first bands (9.0/35.4/55.4/125.4)" },
+    { "tier": "3", "files": ["tier3.ts", "metadata.ts"], "fixed": "honest application-defined labeling retained/extended for cosmetic indices (gimbaled, no invented regulatory citations)" }
+  ],
+  "synthetic_fallbacks_labeled": [
+    { "site": "backend satellite-engine", "state": "rows serve with provenance:'simulated' when no real AOI; labeled not silent" },
+    { "site": "backend global-ingestion (cams/openaq sources)", "state": "upstream adapter responses labeled simulated:true with fetch-time backfill flagged timestamp_backfilled:true; trust-engine freshness returns null for those rows" },
+    { "site": "backend wind-engine", "state": "caching of simulated forecasts removed; plume unavailable without real forecast" },
+    { "site": "backend feature-etl", "state": "no longer persists synthetic vectors (skipped, counted)" },
+    { "site": "device-simulator (backend producer + pern-frontend MQTT)", "state": "publishes provenance:'simulated'; automation/alert engines skip it (alerts never triggered by simulated data)" },
+    { "site": "frontend data-provider Live mode", "state": "drops provenance:'simulated' MQTT payloads" },
+    { "site": "satellite synthetic in-memory pins", "state": "created with simulated label + org tenant field" }
+  ],
+  "served_route_gates_verified_by_probe": {
+    "artifacts": ["benchmark/integrity-results/vs_pipeline.json", "benchmark/integrity/vs_pipeline_probe.js"],
+    "results": "23/23 PASS on live stack (backend :3001 with ENFORCE_AUTH=true + ENFORCE_DEVICE_AUTH=true, real Docker Postgres)",
+    "verify_time": "2026-10-23"
+  },
+  "test_coverage_artifacts": {
+    "backend": "45 files / 600 tests PASS (vitest, 2026-10-23)",
+    "frontend": "17 files / 180 tests PASS (+typecheck+build clean, 2026-10-23)",
+    "pern-ai": "pytest 53 PASS (2026-10-23)",
+    "integrity_scripts": "D1 24 checks PASS, D3 30 checks PASS (2026-10-23)"
+  }
+}

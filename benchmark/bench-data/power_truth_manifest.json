@@ -1,0 +1,141 @@
+{
+  "source": "https://power.larc.nasa.gov/api/temporal/daily/point",
+  "params": "T2M,T2M_MAX,T2M_MIN",
+  "community": "AG",
+  "start": "20220101",
+  "end": "20260831",
+  "sentinels": [
+    -999.0
+  ],
+  "fetched_utc": "2026-10-19T05:20:27Z",
+  "points": [
+    {
+      "key": "lat30p0_lon30p5",
+      "latitude": 30.0,
+      "longitude": 30.5,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat30p0_lon31p0",
+      "latitude": 30.0,
+      "longitude": 31.0,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat30p0_lon31p5",
+      "latitude": 30.0,
+      "longitude": 31.5,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat30p0_lon32p0",
+      "latitude": 30.0,
+      "longitude": 32.0,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat30p5_lon30p5",
+      "latitude": 30.5,
+      "longitude": 30.5,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat30p5_lon31p0",
+      "latitude": 30.5,
+      "longitude": 31.0,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat30p5_lon31p5",
+      "latitude": 30.5,
+      "longitude": 31.5,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat30p5_lon32p0",
+      "latitude": 30.5,
+      "longitude": 32.0,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat31p0_lon30p5",
+      "latitude": 31.0,
+      "longitude": 30.5,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat31p0_lon31p0",
+      "latitude": 31.0,
+      "longitude": 31.0,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat31p0_lon31p5",
+      "latitude": 31.0,
+      "longitude": 31.5,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat31p0_lon32p0",
+      "latitude": 31.0,
+      "longitude": 32.0,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat31p5_lon30p5",
+      "latitude": 31.5,
+      "longitude": 30.5,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat31p5_lon31p0",
+      "latitude": 31.5,
+      "longitude": 31.0,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat31p5_lon31p5",
+      "latitude": 31.5,
+      "longitude": 31.5,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    },
+    {
+      "key": "lat31p5_lon32p0",
+      "latitude": 31.5,
+      "longitude": 32.0,
+      "n_days": 1704,
+      "n_t2m_valid": 1704,
+      "cached": false
+    }
+  ]
+}

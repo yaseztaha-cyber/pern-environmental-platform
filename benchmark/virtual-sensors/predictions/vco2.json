@@ -1,0 +1,8 @@
+{
+  "estimatorId": "vco2",
+  "run_id": "vsbenchmark-2026-10-27-p1.0.0",
+  "n_eligible_pairs": 0,
+  "gate_level": "none",
+  "records": [],
+  "honest_reason": "Gate level \"none\" with n=0 policy-eligible pairs. No prediction records exist — none are fabricated (protocol §6/§9)."
+}

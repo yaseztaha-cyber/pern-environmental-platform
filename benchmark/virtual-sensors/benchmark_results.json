@@ -1,0 +1,577 @@
+{
+  "run_id": "vsbenchmark-2026-10-27-p1.0.0",
+  "protocol_version": "1.0.0",
+  "generated_utc": "2026-10-27T21:55:46.935Z",
+  "protocol": "PROTOCOL.md (frozen before scoring; §10 pre-registered verdict)",
+  "verdict": "INSUFFICIENT REFERENCE DATA — NOT SAFE TO CLAIM VALIDATION",
+  "verdict_explanation": "Across all six reference-keyed targets (vco2, vpm25, vdo, vph, vnh3, vtb), policy-eligible paired evidence totals 0 samples (gates: none@0, none@0, none@0, none@0, none@0, none@0). Simulated rows and demo_readings are excluded (FABRICATED_TARGETS hard rejection); unknown-provenance legacy rows are INVALID_PROVENANCE for validation claims and counted informationally only. The reward/acceptance gates (reward-v1.0.0) were never reached — no supervised candidate exists to score. No subject may be labeled validated; metric columns are null at gate none (protocol §6).",
+  "inventory_ref": "virtual_sensor_inventory.json",
+  "dataset_manifest_ref": "dataset_manifest.json",
+  "formula_audit": {
+    "checks": [
+      {
+        "check": "vhi Rothfusz anchor 30°C/70% vs independent °F implementation",
+        "estimator": "vhi",
+        "expected": 35.038,
+        "got": 35,
+        "tolerance": 0.06,
+        "pass": true,
+        "note": "Anchor math verification — NOT field validation."
+      },
+      {
+        "check": "vat BOM/Steadman (wind=0) at 25°C/60%",
+        "estimator": "vat",
+        "expected": 27.2534,
+        "got": 27.3,
+        "tolerance": 0.06,
+        "pass": true,
+        "note": "Independent recompute of the published form."
+      },
+      {
+        "check": "vdp vs Alduchov–Eskridge 1951 family (a=17.625, b=243.04)",
+        "estimator": "vdp",
+        "expected": 13.8576,
+        "got": 13.8,
+        "tolerance": 0.06,
+        "pass": false,
+        "note": "Code keeps the older family (a=17.27, b=237.7). Difference at 25°C/50% = 0.058 °C — the documented known-defect in ESTIMATOR_AUDIT.vdp; REPORTED per §8, intentionally not a hard gate."
+      },
+      {
+        "check": "vah vapor-density recompute at 25°C/50%",
+        "estimator": "vah",
+        "expected": 11.5128,
+        "got": 11.5,
+        "tolerance": 0.06,
+        "pass": true,
+        "note": "Same-form recompute: ρw = 2.1674·e_Pa/(273.15+T) with e_Pa = 100·e_hPa (unit basis pinned to pascals)."
+      },
+      {
+        "check": "vcb 125·(T−Td) same-form at 30°C/40%",
+        "estimator": "vcb",
+        "expected": 1886.7478,
+        "got": 1887,
+        "tolerance": 3,
+        "pass": true,
+        "note": "Same-form recompute of the ICAO lapse approximation."
+      },
+      {
+        "check": "vnh3 Emerson exact pKa at 0°C pH 8",
+        "estimator": "vnh3",
+        "expected": 0.8167,
+        "got": 0.82,
+        "tolerance": 0.01,
+        "pass": true,
+        "note": "Exact 0.09018 + 2729.92/T_K — locks OUT the old linearized pKa (9.25 − 0.0025·(T−25))."
+      },
+      {
+        "check": "vnh3 Emerson exact pKa at 10°C pH 7.5",
+        "estimator": "vnh3",
+        "expected": 0.5835,
+        "got": 0.58,
+        "tolerance": 0.01,
+        "pass": true,
+        "note": "Exact 0.09018 + 2729.92/T_K — locks OUT the old linearized pKa (9.25 − 0.0025·(T−25))."
+      },
+      {
+        "check": "vnh3 Emerson exact pKa at 20°C pH 8.5",
+        "estimator": "vnh3",
+        "expected": 11.1235,
+        "got": 11.12,
+        "tolerance": 0.01,
+        "pass": true,
+        "note": "Exact 0.09018 + 2729.92/T_K — locks OUT the old linearized pKa (9.25 − 0.0025·(T−25))."
+      },
+      {
+        "check": "vnh3 Emerson exact pKa at 25°C pH 9.2464",
+        "estimator": "vnh3",
+        "expected": 50.0014,
+        "got": 50,
+        "tolerance": 0.01,
+        "pass": true,
+        "note": "Exact 0.09018 + 2729.92/T_K — locks OUT the old linearized pKa (9.25 − 0.0025·(T−25))."
+      },
+      {
+        "check": "vppfd factor 0.0185 at 100 klux (≈2000 µmol/m²/s full-sun anchor)",
+        "estimator": "vppfd",
+        "expected": 1850,
+        "got": 1850,
+        "tolerance": 30,
+        "pass": true,
+        "note": "1850 µmol/m²/s expected at daylight 100 klux — within ~8 % of the ~2000 µmol full-sun anchor; LED/grow spectra documented as invalidating."
+      },
+      {
+        "check": "vsolar factor 0.0079 at 100 klux",
+        "estimator": "vsolar",
+        "expected": 790,
+        "got": 790,
+        "tolerance": 2,
+        "pass": true,
+        "note": "Constant-luminous-efficacy conversion (119 lm/W daylight anchor); spectrum/geometry drift documented."
+      }
+    ],
+    "checks_passed": 10,
+    "checks_total": 11,
+    "note": "Formula-level MATH verification only. The vdp constant-family difference is REPORTED per §8 (not a fail). No field data involved."
+  },
+  "decisions": {
+    "summary": {
+      "totalEstimators": 21,
+      "totalComposites": 10,
+      "empiricallyValidated": 0,
+      "byCategory": {
+        "A_deterministic_formula": 10,
+        "D_unsupported_proxy": 12,
+        "C_composite_index": 9
+      },
+      "byDecision": {
+        "KEEP_EXISTING": 19,
+        "EXPERIMENTAL_ONLY": 10,
+        "UNSUPPORTED_INPUTS": 2
+      },
+      "byStatus": {
+        "INSUFFICIENT_DATA": 19,
+        "UNSUPPORTED_INPUTS": 2,
+        "UNVALIDATED": 10
+      }
+    },
+    "perSubject": [
+      {
+        "id": "vdp",
+        "name": "Dew Point",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vhi",
+        "name": "Heat Index",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vvpd",
+        "name": "Vapor Pressure Deficit",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vwbgt",
+        "name": "WBGT (shade, est.)",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vah",
+        "name": "Absolute Humidity",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vat",
+        "name": "Apparent Temp",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vfp",
+        "name": "Frost Point",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vcb",
+        "name": "Cloud Base",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vno2",
+        "name": "NO₂",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vepd",
+        "name": "Pollution Density (proxy)",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vco2",
+        "name": "CO₂",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vaqi",
+        "name": "AQI (est.)",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vpm25",
+        "name": "PM2.5 (est.)",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vuv",
+        "name": "UV Index (est.)",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vsolar",
+        "name": "Solar Radiation",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vet",
+        "name": "Evapotranspiration",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vppfd",
+        "name": "PPFD",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vdo",
+        "name": "Dissolved Oxygen",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vph",
+        "name": "pH",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "UNSUPPORTED_INPUTS",
+        "decisionRationale": "Target is not identifiable from available inputs; the estimate is not supportable without new hardware or calibration.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "UNSUPPORTED_INPUTS",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vnh3",
+        "name": "NH₃ Fraction (of TAN)",
+        "category": "A_deterministic_formula",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "INSUFFICIENT_DATA",
+        "metricsEmitted": false
+      },
+      {
+        "id": "vtb",
+        "name": "Turbidity",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "UNSUPPORTED_INPUTS",
+        "decisionRationale": "Target is not identifiable from available inputs; the estimate is not supportable without new hardware or calibration.",
+        "nEligiblePairs": 0,
+        "gateLevel": "none",
+        "status": "UNSUPPORTED_INPUTS",
+        "metricsEmitted": false
+      }
+    ],
+    "composites": [
+      {
+        "id": "aqi",
+        "name": "Air Quality Index",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "wqi",
+        "name": "Water Quality Index",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "risk",
+        "name": "Environmental Risk Score",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "thermal",
+        "name": "Thermal Comfort Index",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "indoor",
+        "name": "Indoor Air Score",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "corrosion",
+        "name": "Corrosion Index",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "bod",
+        "name": "Biological Oxygen Demand",
+        "category": "D_unsupported_proxy",
+        "recommendedAction": "EXPERIMENTAL_ONLY",
+        "decisionRationale": "The estimate is a proxy; it is correct as far as documented but must be labeled experimental and must never support validated claims.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "agri",
+        "name": "Agricultural Suitability",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "eutro",
+        "name": "Eutrophication Risk",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      },
+      {
+        "id": "exposure",
+        "name": "Human Exposure Index",
+        "category": "C_composite_index",
+        "recommendedAction": "KEEP_EXISTING",
+        "decisionRationale": "Existing implementation is scientifically defensible (formula correct, domain-documented); no replacement evidence exists — or replacement failed its gates.",
+        "status": "UNVALIDATED",
+        "note": "Composite layer audited separately; no paired reference target exists for the composite layer in this run."
+      }
+    ],
+    "rewardVerdict": {
+      "configVersion": "reward-v1.0.0",
+      "weightsFrozen": {
+        "maeImprovement": 1,
+        "rmseImprovement": 0.6,
+        "biasImprovement": 0.5,
+        "foldConsistency": 0.6,
+        "inputCoverage": 0.3,
+        "maeRegression": 1.2,
+        "rmseRegression": 0.7,
+        "biasRegression": 0.6,
+        "missingRate": 0.4,
+        "noiseSensitivity": 0.5,
+        "complexity": 0.4,
+        "miscalibration": 0.7,
+        "constraintViolation": 10
+      },
+      "acceptanceGatesFrozen": {
+        "minRelativeMaeImprovement": 0.1,
+        "maxRelativeRmseRegression": 0.05,
+        "maxRelativeBiasRegression": 0.05,
+        "maxConstraintViolations": 0,
+        "minEvidenceLevel": "preliminary",
+        "maxMissingRate": 0.05
+      },
+      "candidatesEvaluated": 0,
+      "candidateAccepted": false,
+      "verdictReason": "No supervised candidate/model exists in this codebase to score against a baseline. The reward/acceptance machinery (reward.ts) is exercised in unit tests on documented fixtures and remains FROZEN for future candidates. Every subject in this run concludes at the audit/evidence level.",
+      "hardRejectionsEnforced": [
+        "FABRICATED_TARGETS — provenance=simulated rows and all demo_readings excluded from any pairing",
+        "INVALID_PROVENANCE — provenance='unknown' legacy rows counted informationally only"
+      ]
+    }
+  },
+  "paired_evidence": {
+    "vco2": {
+      "estimatorId": "vco2",
+      "realReferenceKey": "co2",
+      "provenance_note": "Pairs computed ONLY over policy-eligible provenance; simulated/unknown never enter.",
+      "nEligiblePairs": 0,
+      "gateLevel": "none",
+      "metricsMeaningful": false,
+      "statusIfScoredNow": "INSUFFICIENT_DATA",
+      "mae": null,
+      "pairs": []
+    },
+    "vpm25": {
+      "estimatorId": "vpm25",
+      "realReferenceKey": "pm25",
+      "provenance_note": "Pairs computed ONLY over policy-eligible provenance; simulated/unknown never enter.",
+      "nEligiblePairs": 0,
+      "gateLevel": "none",
+      "metricsMeaningful": false,
+      "statusIfScoredNow": "INSUFFICIENT_DATA",
+      "mae": null,
+      "pairs": []
+    },
+    "vdo": {
+      "estimatorId": "vdo",
+      "realReferenceKey": "dO",
+      "provenance_note": "Pairs computed ONLY over policy-eligible provenance; simulated/unknown never enter.",
+      "nEligiblePairs": 0,
+      "gateLevel": "none",
+      "metricsMeaningful": false,
+      "statusIfScoredNow": "INSUFFICIENT_DATA",
+      "mae": null,
+      "pairs": []
+    },
+    "vph": {
+      "estimatorId": "vph",
+      "realReferenceKey": "ph",
+      "provenance_note": "Pairs computed ONLY over policy-eligible provenance; simulated/unknown never enter.",
+      "nEligiblePairs": 0,
+      "gateLevel": "none",
+      "metricsMeaningful": false,
+      "statusIfScoredNow": "INSUFFICIENT_DATA",
+      "mae": null,
+      "pairs": []
+    },
+    "vnh3": {
+      "estimatorId": "vnh3",
+      "realReferenceKey": "nh3",
+      "provenance_note": "Pairs computed ONLY over policy-eligible provenance; simulated/unknown never enter.",
+      "nEligiblePairs": 0,
+      "gateLevel": "none",
+      "metricsMeaningful": false,
+      "statusIfScoredNow": "INSUFFICIENT_DATA",
+      "mae": null,
+      "pairs": []
+    },
+    "vtb": {
+      "estimatorId": "vtb",
+      "realReferenceKey": "tb",
+      "provenance_note": "Pairs computed ONLY over policy-eligible provenance; simulated/unknown never enter.",
+      "nEligiblePairs": 0,
+      "gateLevel": "none",
+      "metricsMeaningful": false,
+      "statusIfScoredNow": "INSUFFICIENT_DATA",
+      "mae": null,
+      "pairs": []
+    }
+  },
+  "statusDistribution": {
+    "INSUFFICIENT_DATA": 19,
+    "UNSUPPORTED_INPUTS": 2
+  },
+  "decisionDistribution": {
+    "KEEP_EXISTING": 10,
+    "EXPERIMENTAL_ONLY": 9,
+    "UNSUPPORTED_INPUTS": 2
+  },
+  "categoryDistribution": {
+    "A_deterministic_formula": 10,
+    "D_unsupported_proxy": 11
+  }
+}

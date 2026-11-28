@@ -5,6 +5,7 @@ import { ArrowRight, Sparkles, ChevronDown } from "lucide-react";
 import { HeroScene } from "../three/HeroScene";
 import { Button } from "../ui/Button";
 import { Pill } from "../ui/Pill";
+import { LazyMount } from "../ui/LazyMount";
 import { liveStats } from "../../data/content";
 import { useCountUp } from "../../hooks/useCountUp";
 import { prefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
@@ -149,7 +150,9 @@ export function Hero() {
           style={{ background: "radial-gradient(circle, rgba(167,139,250,0.18), transparent 70%)" }}
         />
       </div>
-      <HeroScene />
+      <LazyMount fallbackHeight={640}>
+        <HeroScene />
+      </LazyMount>
 
       <div className="parallax-mid relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pb-20 text-center sm:pb-10">
         <motion.div

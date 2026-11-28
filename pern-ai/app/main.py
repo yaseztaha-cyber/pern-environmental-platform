@@ -14,6 +14,7 @@ import os
 from datetime import datetime, timezone
 
 import numpy as np
+from typing import Any
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
@@ -33,7 +34,6 @@ app = FastAPI(
 
 _artifact = None
 _artifact_loaded = False
-_MISSING = 0.0
 
 _forecast_engine = None
 _forecast_engine_loaded = False
@@ -82,7 +82,16 @@ def _feature_row(req: ConfidenceRequest) -> np.ndarray:
         feat["day_of_year"] = ts.timetuple().tm_yday
         feat["day_of_week"] = ts.weekday()
     cols = _artifact["features"]
-    return np.array([[float(feat.get(c, _MISSING)) for c in cols]], dtype=float)
+    # Honesty: silently scoring missing features as 0.0 fabricates an
+    # on-distribution input. Fail loudly so callers fall back instead.
+    missing = [c for c in cols if c not in feat]
+    if missing:
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=422,
+            detail=f"missing_features: {', '.join(missing)}",
+        )
+    return np.array([[float(feat[c]) for c in cols]], dtype=float)
 
 
 @app.get("/health")
@@ -310,3 +319,106 @@ def _drift_check(row: np.ndarray, artifact: dict) -> dict:
         "flagged": flagged,
         "hint": "off-distribution" if flagged else "in-distribution",
     }
+
+
+from app.validation.sensor_validation import epa_aqi, nws_heat_index, validate_observation, enforce_provenance
+from app.research_benchmark import register_routes as register_research_routes
+from app.generalization_benchmark import register_routes as register_gen_routes
+
+
+class ValidateRequest(BaseModel):
+    sensor_id: str
+    raw: Any = None
+    converted: Any = None
+    ts_valid: bool = True
+    stale: bool = False
+    calib_status: str = "uncalibrated"
+    provenance: str = "unknown"
+    ts_future: bool = False
+    duplicate: bool = False
+
+
+class AqiRequest(BaseModel):
+    pollutants: dict[str, Any] = Field(default_factory=dict)
+
+
+class HeatRequest(BaseModel):
+    temp_c: float
+    rh: float
+
+
+@app.post("/v1/validate")
+def validate(req: ValidateRequest) -> dict:
+    return validate_observation(req.sensor_id, req.raw, req.converted, req.ts_valid,
+                               req.stale, req.calib_status, req.provenance,
+                               req.ts_future, req.duplicate)
+
+
+@app.post("/v1/aqi")
+def aqi(req: AqiRequest) -> dict:
+    return epa_aqi(req.pollutants)
+
+
+@app.post("/v1/heat-index")
+def heat_index(req: HeatRequest) -> dict:
+    return nws_heat_index(req.temp_c, req.rh)
+
+
+@app.post("/v1/provenance/check")
+def provenance_check(record: dict[str, Any]) -> dict:
+    try:
+        enforce_provenance(record)
+        return {"ok": True}
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+@app.post("/v1/agriculture/raster-to-png")
+async def agriculture_raster_to_png(payload: dict):
+    """Convert a stored GeoTIFF to a base64 PNG with bounds and stats."""
+    try:
+        from app.ml.agri_raster import tiff_to_png_base64
+        tiff_path = payload.get("tiff_path")
+        if not tiff_path or not os.path.exists(tiff_path):
+            return {"error": "TIFF file not found"}
+        result = tiff_to_png_base64(tiff_path)
+        return result
+    except Exception as e:
+        return {"error": str(e)}
+
+
+@app.post("/v1/agriculture/ndvi-diff")
+async def agriculture_ndvi_diff(payload: dict):
+    """Compute NDVI difference between two stored GeoTIFFs."""
+    try:
+        from app.ml.agri_diff import compute_ndvi_diff
+        result = compute_ndvi_diff(
+            tiff_a_path=payload.get("tiff_a_path"),
+            tiff_b_path=payload.get("tiff_b_path"),
+            field_geojson=payload.get("field_geojson"),
+        )
+        return result
+    except Exception as e:
+        return {"status": "FAILED", "error": str(e)}
+@app.post("/v1/agriculture/ndvi")
+async def agriculture_ndvi(payload: dict):
+    """Process Sentinel-2 NDVI for an agricultural field."""
+    try:
+        from app.ml.agri_ndvi import compute_ndvi_from_urls
+        import os
+        result = compute_ndvi_from_urls(
+            b04_url=payload.get("b04_url"),
+            b08_url=payload.get("b08_url"),
+            scl_url=payload.get("scl_url"),
+            field_geojson=payload.get("field_geojson"),
+            token=payload.get("token") or os.environ.get("COPERNICUS_TOKEN"),
+            b04_scale=payload.get("b04_scale", 0.0001),
+            b04_offset=payload.get("b04_offset", -0.1),
+            b08_scale=payload.get("b08_scale", 0.0001),
+            b08_offset=payload.get("b08_offset", -0.1),
+        )
+        return result
+    except Exception as e:
+        return {"status": "FAILED", "error": str(e)}
+register_research_routes(app)
+register_gen_routes(app)

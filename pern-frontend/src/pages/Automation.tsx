@@ -13,7 +13,9 @@ import { mqttClient } from '../lib/mqtt-client';
 import { connectActuatorWebSocket, onActuatorStatus } from '../lib/actuator-ws';
 import { PageErrorBoundary } from '../components/PageErrorBoundary';
 import { PageHeader, Card, Pill, Btn, SectionTitle, Toggle } from '../components/ui';
-import { Trash2, Plus } from 'lucide-react';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { Link } from 'react-router';
+import { Trash2, Plus, Wand2, ListFilter } from 'lucide-react';
 
 interface ActuatorStatus {
   device: string;
@@ -51,6 +53,7 @@ function AutomationContent() {
 
   const [actuatorStatuses, setActuatorStatuses] = useState<ActuatorStatus[]>([]);
   const [logs, setLogs] = useState<string[]>([]);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [ntfyTopic, setNtfyTopic] = useState(localStorage.getItem('pern_ntfy_topic') || 'pern-platform-alerts-2026');
 
   // Load rules from backend API, fallback to localStorage
@@ -117,6 +120,7 @@ function AutomationContent() {
   const deleteRule = async (id: string) => {
     setRules(prev => prev.filter(r => r.id !== id));
     await apiClient.deleteAutomationRule(id);
+    setPendingDeleteId(null);
     addLog(t('automation.log.ruleDeleted', 'Deleted rule {id}', { id }));
     showToast(t('automation.toast.ruleDeleted', 'Rule deleted'), 'success');
   };
@@ -260,6 +264,12 @@ function AutomationContent() {
         subtitle={t('automation.subtitle', 'Real ntfy.sh push notifications + device control')}
         right={
           <div className="flex items-center gap-2">
+            <Link to="/alert-rules" className="px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface)] text-xs flex items-center gap-1.5 border border-[var(--border)] hover:border-[var(--emerald)] transition-colors">
+              <ListFilter size={12} /> {t('nav.alertRules', 'Alert Rules')}
+            </Link>
+            <Link to="/rule-generator" className="px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface)] text-xs flex items-center gap-1.5 border border-[var(--border)] hover:border-[var(--emerald)] transition-colors">
+              <Wand2 size={12} /> {t('nav.aiRuleGen', 'AI Rule Gen')}
+            </Link>
             <Btn variant="primary" onClick={testNtfy}>
               {t('automation.button.sendTestNotification', 'Send Test ntfy Notification')}
             </Btn>
@@ -321,7 +331,7 @@ function AutomationContent() {
                     <option>fan</option><option>pump</option><option>relay</option><option>buzzer</option><option>led</option>
                   </select>
                   <select value={newRule.actuatorCommand} onChange={e => setNewRule(p => ({ ...p, actuatorCommand: e.target.value as 'on' | 'off' }))} className="bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 rounded text-sm w-14">
-                    <option value="on">ON</option><option value="off">OFF</option>
+                    <option value="on">{t('automation.on', 'ON')}</option><option value="off">{t('automation.off', 'OFF')}</option>
                   </select>
                 </div>
               </div>
@@ -348,8 +358,8 @@ function AutomationContent() {
                   onChange={() => toggleRule(rule.id)}
                   label={rule.enabled ? t('automation.status.enabled', 'ENABLED') : t('automation.status.disabled', 'DISABLED')}
                 />
-                <button onClick={() => deleteRule(rule.id)} className="text-[var(--text-tertiary)] hover:text-[var(--rose)] transition-colors p-1" title={t('automation.deleteRule', 'Delete rule')}>
-                  <Trash2 size={14} />
+                <button onClick={() => setPendingDeleteId(rule.id)} className="text-[var(--text-tertiary)] hover:text-[var(--rose)] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center p-1" title={t('automation.deleteRule', 'Delete rule')} aria-label={t('automation.deleteRule', 'Delete rule')}>
+                  <Trash2 size={14} aria-hidden="true" />
                 </button>
               </div>
             </Card>
@@ -391,6 +401,14 @@ function AutomationContent() {
           ) : logs.map((log, i) => <div key={i} className="py-px text-[var(--text-secondary)]">{log}</div>)}
         </Card>
       </div>
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        title={t('confirm.deleteTitle', 'Delete this item?')}
+        message={t('automation.deleteConfirm', 'Delete automation rule {id}?', { id: pendingDeleteId ?? '' })}
+        confirmLabel={t('confirm.delete', 'Delete')}
+        onConfirm={() => pendingDeleteId && deleteRule(pendingDeleteId)}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   );
 }

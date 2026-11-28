@@ -61,8 +61,8 @@
 
 // ============ PIN DEFINITIONS ============
 #define PIN_TMP    34    // LM35 / DHT22 analog
-#define PIN_HUM    35    // Humidity sensor
-#define PIN_PM25   32    // MQ-135 / PM2.5 analog
+#define PIN_HUM    35    // Humidity sensor (35 is shared with PIN_TDS — enable only one)
+#define PIN_MQ     32    // MQ-135 analog: generic air-quality index, NOT PM2.5
 #define PIN_CO2    36    // CO2 analog
 #define PIN_PH     33    // pH sensor
 #define PIN_TDS    35    // TDS sensor (shared w/ hum on some boards)
@@ -124,7 +124,7 @@ struct SensorPin { const char* key; int pin; bool enabled; };
 SensorPin sensors[] = {
   {"tmp",  PIN_TMP,  true},
   {"hum",  PIN_HUM,  true},
-  {"pm25", PIN_PM25, true},
+  {"mq",   PIN_MQ,   true},
   {"co2",  PIN_CO2,  true},
   {"ph",   PIN_PH,   false},
   {"tds",  PIN_TDS,  false},
@@ -474,16 +474,21 @@ void readAllSensors(JsonObject& obj) {
       value = (raw / 4095.0 * 3.3) * 100.0;  // LM35
     } else if (key == "hum") {
       value = raw / 4095.0 * 100.0;
-    } else if (key == "pm25") {
-      value = raw / 4095.0 * 500.0;
+    } else if (key == "mq") {
+      // Uncalibrated MQ-135 index (0-100). This is NOT a PM2.5 concentration
+      // and previously was mislabeled as pm25 in µg/m³-like numbers.
+      value = raw / 4095.0 * 100.0;
     } else if (key == "co2") {
       value = 400.0 + (raw / 4095.0 * 1600.0);
     } else if (key == "ph") {
+      // Linear ADC mapping — NOT calibrated. Requires buffer solutions.
       float voltage = raw * (3.3 / 4095.0);
       value = 7.0 + ((2.5 - voltage) / 0.18);
     } else if (key == "tds") {
+      // DFRobot reference curve (×0.5 EC→TDS factor). No temperature
+      // compensation in this sketch — enable tds only with a temp sensor.
       float voltage = raw * (3.3 / 4095.0);
-      value = (133.42*voltage*voltage*voltage - 255.86*voltage*voltage + 857.39*voltage);
+      value = (133.42*voltage*voltage*voltage - 255.86*voltage*voltage + 857.39*voltage) * 0.5;
     } else if (key == "sm") {
       value = raw / 4095.0 * 100.0;
     } else {
@@ -523,6 +528,12 @@ void sendHttpFallback(JsonDocument& src) {
     return;
   }
 
+  // Forward the units/calibration declaration so the server can label values
+  // honestly instead of assuming.
+  if (src["meta"].is<JsonObject>()) {
+    out["meta"] = src["meta"];
+  }
+
   String body;
   serializeJson(out, body);
 
@@ -557,6 +568,19 @@ void publishData() {
 
   JsonObject s = doc.createNestedObject("sensors");
   readAllSensors(s);
+
+  // Honest metadata: declared units + calibration status. No lab calibration
+  // is performed in this sketch; analog sensors use reference curves only.
+  JsonObject meta = doc.createNestedObject("meta");
+  meta["calibrated"] = false;
+  JsonObject metaUnits = meta.createNestedObject("units");
+  metaUnits["tmp"] = "C";
+  metaUnits["hum"] = "%";
+  metaUnits["mq"]  = "index";
+  metaUnits["co2"] = "ppm";
+  metaUnits["ph"]  = "pH";
+  metaUnits["tds"] = "ppm";
+  metaUnits["sm"]  = "%";
 
   char buf[768];
   size_t len = serializeJson(doc, buf, sizeof(buf));

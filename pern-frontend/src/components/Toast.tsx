@@ -17,17 +17,17 @@ interface ToastContextType {
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 const ICONS = {
-  success: <CheckCircle2 size={16} className="text-emerald-400" />,
-  error: <AlertCircle size={16} className="text-red-400" />,
-  warning: <AlertTriangle size={16} className="text-amber-400" />,
-  info: <Info size={16} className="text-blue-400" />,
+  success: <CheckCircle2 size={16} aria-hidden="true" className="text-[var(--emerald)]" />,
+  error: <AlertCircle size={16} aria-hidden="true" className="text-[var(--rose)]" />,
+  warning: <AlertTriangle size={16} aria-hidden="true" className="text-[var(--amber)]" />,
+  info: <Info size={16} aria-hidden="true" className="text-[var(--blue)]" />,
 };
 
 const BG = {
-  success: 'border-emerald-500/30 bg-emerald-500/10',
-  error: 'border-red-500/30 bg-red-500/10',
-  warning: 'border-amber-500/30 bg-amber-500/10',
-  info: 'border-blue-500/30 bg-blue-500/10',
+  success: 'border-[color-mix(in_srgb,var(--emerald)_30%,transparent)] bg-[var(--emerald-dim)]',
+  error: 'border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[var(--rose-dim)]',
+  warning: 'border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[var(--amber-dim)]',
+  info: 'border-[color-mix(in_srgb,var(--blue)_30%,transparent)] bg-[var(--blue-dim)]',
 };
 
 let nextId = 0;
@@ -93,8 +93,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {ICONS[t.type]}
             <span className="text-sm text-[var(--text-primary)] flex-1">{t.message}</span>
-            <button onClick={() => dismiss(t.id)} className="text-[var(--text-disabled)] hover:text-[var(--text-primary)]" aria-label="Dismiss">
-              <X size={14} />
+            <button onClick={() => dismiss(t.id)} className="text-[var(--text-disabled)] hover:text-[var(--text-primary)] min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Dismiss notification">
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
         ))}

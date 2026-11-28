@@ -93,19 +93,57 @@ class GlobalIngestionEngine {
     }
   }
 
+  /**
+   * Failure taxonomy (A6): every provider failure is classified so callers
+   * and UIs can distinguish missing config from outages from empty results.
+   */
+  _classifyFailure(sourceId, err) {
+    const msg = (err && err.message) || '';
+    const def = SOURCES.find(s => s.id === sourceId);
+    const adapter = def && ADAPTERS[def.adapter];
+    if (adapter && typeof adapter.isConfigured === 'function' && !adapter.isConfigured()) {
+      return 'missing_config';
+    }
+    // A configured adapter that yields only simulated rows is distinct from
+    // an internal error — the pipeline refused synthetic output (F-05/F-08).
+    if (/synthetic/i.test(msg)) return 'synthetic_fallback';
+    if (/abort|timeout|timed out|AbortError/i.test(msg)) return 'timeout';
+    if (/HTTP 429|rate.?limit|quota/i.test(msg)) return 'rate_limited';
+    if (/HTTP 40[13]|unauthori[sz]ed|forbidden|invalid.*key|\b401\b|\b403\b/i.test(msg)) return 'auth_failure';
+    if (/HTTP 4\d\d|HTTP 5\d\d|fetch failed|network|ENOTFOUND|ECONN|EAI_AGAIN|empty response|no data/i.test(msg)) return 'service_unavailable';
+    return 'internal';
+  }
+
   async fetchFromSource(source, lat, lng) {
     const start = Date.now();
+    const markUnavailable = (err) => {
+      // Honest failure path (F-05/F-08): a provider that yields nothing is
+      // recorded as unavailable. NOTHING is synthesized, persisted,
+      // republished, or trust-scored on its behalf.
+      const kind = this._classifyFailure(source.id, err);
+      source.status = 'unavailable';
+      source.last_error_kind = kind;
+      source.last_error = (err && err.message) || 'adapter returned no data';
+      source.last_fetch = new Date().toISOString();
+      logger.warn(`[Ingestion] ${source.id} unavailable`, { kind, error: source.last_error });
+    };
     try {
       let data = await this._fetchAdapter(source.id, lat, lng);
       if (Array.isArray(data)) {
         data = data[0] || null;
       }
-      if (!data) {
-        data = this._simulateSourceData(source.id, lat, lng);
+      if (!data || data.simulated === true) {
+        // Adapters flag their own synthetic output. Synthesized rows are
+        // NEVER persisted or republished as observations (F-05/F-08).
+        markUnavailable(new Error(data ? 'adapter returned synthetic data' : 'adapter returned no data'));
+        return null;
       }
       source.last_fetch = new Date().toISOString();
+      source.status = 'ok';
+      source.last_error = null;
       db.setSourceLastFetch(source.name);
       const normalized = this.normalizeReading(source.id, { ...data, latitude: data.latitude ?? lat, longitude: data.longitude ?? lng }, lat, lng);
+      normalized.provenance = 'external_observation';
       this.normalizedReadings.push(normalized);
       if (this.normalizedReadings.length > this.MAX_READINGS) {
         this.normalizedReadings.splice(0, this.normalizedReadings.length - this.MAX_READINGS);
@@ -116,7 +154,7 @@ class GlobalIngestionEngine {
       logger.info(`[Ingestion] ${source.id} fetched in ${Date.now() - start}ms`);
       return normalized;
     } catch (err) {
-      logger.error(`[Ingestion] ${source.id} failed: ${err.message}`);
+      markUnavailable(err);
       return null;
     }
   }
@@ -139,27 +177,9 @@ class GlobalIngestionEngine {
     }
   }
 
-  _simulateSourceData(sourceId, lat, lng) {
-    const urbanFactor = Math.min(1, Math.max(0.1,
-      (Math.abs(lat - 30) < 5 && Math.abs(lng - 31) < 3) ? 0.9 : 0.5
-    ));
-    const base = { timestamp: new Date().toISOString(), latitude: lat, longitude: lng };
-    switch (sourceId) {
-      case 'waqi':
-      case 'openaq':
-        return { ...base, pm25: 15 + urbanFactor * 40, pm10: 25 + urbanFactor * 60, no2: 10 + urbanFactor * 30, o3: 30 + (1 - urbanFactor) * 40, so2: 2 + urbanFactor * 10, co: 200 + urbanFactor * 300, aqi: Math.round(20 + urbanFactor * 80) };
-      case 'sensor_community':
-        return { ...base, pm25: 12 + urbanFactor * 35, pm10: 20 + urbanFactor * 50, temperature: 22 + Math.random() * 8, humidity: 40 + Math.random() * 30 };
-      case 'nasa_firms':
-        return { ...base, frp: Math.random() * 50, brightness: 300 + Math.random() * 100, confidence: Math.random(), satellite: Math.random() > 0.5 ? 'VIIRS' : 'MODIS', daynight: Math.random() > 0.5 ? 'D' : 'N' };
-      case 'sentinel_5p':
-        return { ...base, no2: 15 + urbanFactor * 30, o3: 30 + (1 - urbanFactor) * 40, so2: 2 + urbanFactor * 12, co: 150 + urbanFactor * 200, ch4: 1800 + urbanFactor * 150, hcho: 0.5 + urbanFactor * 2 };
-      case 'cams':
-        return { ...base, pm25: 15 + urbanFactor * 40, pm10: 25 + urbanFactor * 60, no2: 10 + urbanFactor * 30, o3: 30 + (1 - urbanFactor) * 40, so2: 2 + urbanFactor * 10 };
-      default:
-        return { ...base, pm25: 20, pm10: 30 };
-    }
-  }
+  // NOTE: the former _simulateSourceData() generator was removed (F-05/F-08).
+  // Provider failures are recorded as unavailable; synthesis on behalf of a
+  // failed provider is not something this engine does anymore.
 
   normalizeReading(sourceType, data, lat, lng) {
     return normalizer.normalizeReading({
@@ -176,12 +196,14 @@ class GlobalIngestionEngine {
 
   async runGlobalScan(lat, lng) {
     const results = [];
+    const unavailable = [];
     for (const sourceDef of SOURCES) {
       const source = this.registerSource(sourceDef);
       const data = await this.fetchFromSource(source, lat, lng);
       if (data) results.push(data);
+      else unavailable.push({ id: source.id, kind: source.last_error_kind || 'unavailable' });
     }
-    return { sources_queried: SOURCES.length, sources_responded: results.length, readings: results, timestamp: new Date().toISOString() };
+    return { sources_queried: SOURCES.length, sources_responded: results.length, readings: results, unavailable_sources: unavailable, timestamp: new Date().toISOString() };
   }
 
   getStoredReadings(sourceType, limit) {
@@ -195,16 +217,41 @@ class GlobalIngestionEngine {
     for (const r of this.normalizedReadings) {
       bySource[r.source_type] = (bySource[r.source_type] || 0) + 1;
     }
+    const sources = {};
+    for (const [id, s] of this.registry) {
+      sources[id] = {
+        status: s.status || 'never_fetched',
+        kind: s.last_error_kind || null,
+        last_fetch: s.last_fetch || null,
+        last_error: s.last_error || null,
+      };
+    }
     return {
       total_readings: this.normalizedReadings.length,
       registered_sources: this.registry.size,
       by_source: bySource,
+      sources,
       last_run: new Date().toISOString(),
     };
   }
 
   // ── Scheduler (node-cron) ──
-  startScheduler(lat = 30.0444, lng = 31.2357) {
+  /**
+   * B6: the scheduler's coordinates decide which location every external
+   * source is fetched for. Explicit args win; otherwise PERN_INGEST_LAT /
+   * PERN_INGEST_LNG; otherwise the documented deployment default (Cairo).
+   * The active coordinates are always logged so the default is never silent.
+   */
+  startScheduler(lat, lng) {
+    const envLat = Number(process.env.PERN_INGEST_LAT);
+    const envLng = Number(process.env.PERN_INGEST_LNG);
+    const resolvedLat = Number.isFinite(lat) ? lat : (Number.isFinite(envLat) ? envLat : 30.0444);
+    const resolvedLng = Number.isFinite(lng) ? lng : (Number.isFinite(envLng) ? envLng : 31.2357);
+    const origin = Number.isFinite(lat) && Number.isFinite(lng) ? 'explicit'
+      : (Number.isFinite(envLat) && Number.isFinite(envLng)) ? 'env (PERN_INGEST_LAT/LNG)'
+      : 'default deployment region (Cairo) — set PERN_INGEST_LAT/PERN_INGEST_LNG to override';
+    logger.info(`[Ingestion] Scheduler fetching for ${resolvedLat}, ${resolvedLng} [${origin}]`);
+
     for (const sourceDef of SOURCES) {
       this.registerSource(sourceDef);
       const minutes = Math.max(1, sourceDef.frequency || 60);
@@ -212,7 +259,7 @@ class GlobalIngestionEngine {
       const job = cron.schedule(expr, () => {
         const source = this.registry.get(sourceDef.id);
         if (source && source.active) {
-          this.fetchFromSource(source, lat, lng).catch(() => {});
+          this.fetchFromSource(source, resolvedLat, resolvedLng).catch(() => {});
         }
       }, { scheduled: true });
       this.jobs.set(sourceDef.id, job);

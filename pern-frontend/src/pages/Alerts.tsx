@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams, Link } from 'react-router';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useData } from '../lib/data-provider';
 import { useDevice } from '../lib/device-context';
@@ -11,6 +12,8 @@ import {
   Search, SlidersHorizontal, Download, Save, Bell, BellRing, Trash2, Pencil,
   Plus, ShieldAlert, Clock, Activity, X, Check, Layers, PieChart, ListChecks,
 } from 'lucide-react';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { useToast } from '../components/Toast';
 import { connectActuatorWebSocket, onAlert } from '../lib/actuator-ws';
 
 interface Alert {
@@ -82,14 +85,50 @@ function parseRuleRow(r: any): AlertRule {
 export default function AlertsPage() {
   const { data, isLive, hasRealData } = useData();
   const { selectedDevice } = useDevice();
-  const [tab, setTab] = useState<'overview' | 'history' | 'rules'>('overview');
-  const [search, setSearch] = useState('');
-  const [levelFilter, setLevelFilter] = useState<string>('all');
-  const [deviceFilter, setDeviceFilter] = useState<string>('all');
-  const [sourceFilter, setSourceFilter] = useState<string>('all');
+  const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tab, setTab] = useState<'overview' | 'history' | 'rules'>(() => {
+    const v = searchParams.get('tab');
+    return v === 'history' || v === 'rules' ? v : 'overview';
+  });
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [levelFilter, setLevelFilter] = useState<string>(() => searchParams.get('level') ?? 'all');
+  const [deviceFilter, setDeviceFilter] = useState<string>(() => searchParams.get('device') ?? 'all');
+  const [sourceFilter, setSourceFilter] = useState<string>(() => searchParams.get('source') ?? 'all');
   const [groupBy, setGroupBy] = useState<'none' | 'sensor' | 'device'>('none');
   const [showThresholds, setShowThresholds] = useState(false);
   const { t } = useI18n();
+
+  const syncParam = (key: string, value: string, fallback: string) => {
+    const params = new URLSearchParams(searchParams);
+    if (value && value !== fallback) params.set(key, value); else params.delete(key);
+    setSearchParams(params, { replace: true });
+  };
+
+  const handleTabChange = (v: 'overview' | 'history' | 'rules') => {
+    setTab(v);
+    syncParam('tab', v, 'overview');
+  };
+
+  const handleSearchChange = (v: string) => {
+    setSearch(v);
+    syncParam('q', v, '');
+  };
+
+  const handleLevelChange = (v: string) => {
+    setLevelFilter(v);
+    syncParam('level', v, 'all');
+  };
+
+  const handleDeviceChange = (v: string) => {
+    setDeviceFilter(v);
+    syncParam('device', v, 'all');
+  };
+
+  const handleSourceChange = (v: string) => {
+    setSourceFilter(v);
+    syncParam('source', v, 'all');
+  };
 
   // Alert history from backend (alert_history table)
   const [historyAlerts, setHistoryAlerts] = useState<Alert[]>([]);
@@ -103,6 +142,7 @@ export default function AlertsPage() {
   const [showRulesForm, setShowRulesForm] = useState(false);
   const [editingRule, setEditingRule] = useState<AlertRule | null>(null);
   const [ruleFeedback, setRuleFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [pendingRuleDelete, setPendingRuleDelete] = useState<string | null>(null);
 
   // Load alert history from backend
   useEffect(() => {
@@ -121,7 +161,7 @@ export default function AlertsPage() {
           source: 'history' as const,
         })));
       }
-    }).catch(() => {});
+    }).catch(err => console.warn('[Alerts] fetch error:', err));
   }, [selectedDevice?.id]);
 
   // Load alert stats
@@ -130,15 +170,15 @@ export default function AlertsPage() {
       if (s && typeof s === 'object') {
         setStats({ total: s.total || 0, unacknowledged: s.unacknowledged || 0, bySeverity: s.bySeverity || {} });
       }
-    }).catch(() => {});
+    }).catch(err => console.warn('[Alerts] fetch error:', err));
   }, []);
 
   // Load alert rules
   const loadRules = useMemo(() => {
     return () => {
       apiClient.getAlertRules().then(rows => {
-        setRules(Array.isArray(rows) ? rows.map(parseRuleRow) : []);
-      }).catch(() => setRules([]));
+      setRules(Array.isArray(rows) ? rows.map(parseRuleRow) : []);
+    }).catch(err => { console.warn('[Alerts] fetch error:', err); setRules([]); });
     };
   }, []);
   useEffect(() => { loadRules(); }, [loadRules]);
@@ -251,7 +291,7 @@ export default function AlertsPage() {
     setAckedIds(prev => new Set([...prev, String(id)]));
     const numericId = typeof id === 'number' ? id : /^\d+$/.test(id) ? Number(id) : null;
     if (numericId !== null) {
-      apiClient.acknowledgeAlertHistory(numericId).catch(() => {});
+      apiClient.acknowledgeAlertHistory(numericId).catch(err => console.warn('[Alerts] acknowledge error:', err));
     }
   };
 
@@ -272,6 +312,7 @@ export default function AlertsPage() {
     try {
       await apiClient.deleteAlertRule(id);
       setRuleFeedback({ ok: true, msg: t('alerts.feedback.ruleDeleted', 'Rule deleted.') });
+      setPendingRuleDelete(null);
       loadRules();
       setTimeout(() => setRuleFeedback(null), 2000);
     } catch {
@@ -280,7 +321,7 @@ export default function AlertsPage() {
   };
 
   const toggleRule = (rule: AlertRule) => {
-    apiClient.createAlertRule({ ...rule, enabled: !rule.enabled }).then(() => loadRules()).catch(() => {});
+    apiClient.createAlertRule({ ...rule, enabled: !rule.enabled }).then(() => loadRules()).catch(err => console.warn('[Alerts] toggle rule error:', err));
   };
 
   const noRealData = isLive && !hasRealData;
@@ -299,10 +340,16 @@ export default function AlertsPage() {
         right={
           <div className="flex items-center gap-2">
             {noRealData ? <Pill tone="amber">{t('alerts.awaitingRealData', 'Awaiting real data')}</Pill> : undefined}
-            <button onClick={() => apiClient.downloadCSV(apiClient.exportAlertsCSV(), 'alerts.csv').catch(() => {})} className="px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface)] text-xs flex items-center gap-1.5 border border-[var(--border)]" aria-label={t('alerts.button.exportAlerts', 'Export alerts')}><Download size={12} /> {t('alerts.button.export', 'Export')}</button>
+            <button onClick={() => apiClient.downloadCSV(apiClient.exportAlertsCSV(), 'alerts.csv').catch(err => { console.warn('[Alerts] export error:', err); toast(err instanceof Error ? err.message : t('alerts.exportFailed', 'Export failed — no file was downloaded.'), 'error'); })} className="px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface)] text-xs flex items-center gap-1.5 border border-[var(--border)]" aria-label={t('alerts.button.exportAlerts', 'Export alerts')}><Download size={12} /> {t('alerts.button.export', 'Export')}</button>
             <Btn variant="ghost" onClick={() => setShowThresholds(true)}>
               <SlidersHorizontal size={15} /> {t('alerts.button.thresholds', 'Thresholds')}
             </Btn>
+            <Link to="/alert-rules" className="px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface)] text-xs flex items-center gap-1.5 border border-[var(--border)] hover:border-[var(--emerald)] transition-colors">
+              <ShieldAlert size={12} /> {t('nav.alertRules', 'Alert Rules')}
+            </Link>
+            <Link to="/notifications" className="px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface)] text-xs flex items-center gap-1.5 border border-[var(--border)] hover:border-[var(--emerald)] transition-colors">
+              <Bell size={12} /> {t('nav.notifications', 'Notification Center')}
+            </Link>
           </div>
         }
       />
@@ -310,7 +357,7 @@ export default function AlertsPage() {
       {/* Tab Navigation */}
       <div className="flex gap-1 mb-6 p-1 rounded-[var(--radius-md)] bg-white/[0.03] border border-white/[0.06] overflow-x-auto">
         {tabs.map(tb => (
-          <Btn key={tb.id} onClick={() => setTab(tb.id)} variant="ghost" size="sm" className={`whitespace-nowrap ${tab === tb.id ? '!bg-[var(--emerald)]/15 !text-[var(--emerald)]' : ''}`}>
+          <Btn key={tb.id} onClick={() => handleTabChange(tb.id)} variant="ghost" size="sm" className={`whitespace-nowrap ${tab === tb.id ? '!bg-[var(--emerald)]/15 !text-[var(--emerald)]' : ''}`}>
             <span className="flex items-center gap-1.5">{tb.icon}{tb.label}</span>
           </Btn>
         ))}
@@ -425,7 +472,7 @@ export default function AlertsPage() {
                       </div>
                     ))}
                     {rules.length > 6 && (
-                      <button onClick={() => setTab('rules')} className="w-full text-xs text-[var(--emerald)] hover:text-[var(--emerald-bright)] transition-colors pt-1">
+                      <button onClick={() => handleTabChange('rules')} className="w-full text-xs text-[var(--emerald)] hover:text-[var(--emerald-bright)] transition-colors pt-1">
                         {t('alerts.viewAllRules', 'View all {count} rules →', { count: rules.length })}
                       </button>
                     )}
@@ -448,16 +495,16 @@ export default function AlertsPage() {
             {/* Filters + grouping */}
             <div className="flex flex-wrap gap-3">
               <div className="flex-1 relative min-w-[200px]">
-                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-disabled)]" />
+                <Search size={16} aria-hidden="true" className="absolute left-4 rtl:left-auto rtl:right-4 top-1/2 -translate-y-1/2 text-[var(--text-disabled)]" />
                 <input
                   type="text"
                   placeholder={t('alerts.placeholder.search')}
                   value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="w-full pl-11 pr-4 py-2.5 rounded-[var(--radius-sm)] text-sm"
+                  onChange={e => handleSearchChange(e.target.value)}
+                  className="w-full pl-11 rtl:pl-4 rtl:pr-11 pr-4 py-2.5 rounded-[var(--radius-sm)] text-sm"
                 />
               </div>
-              <select value={levelFilter} onChange={e => setLevelFilter(e.target.value)} className="px-4 py-2.5 rounded-[var(--radius-sm)] text-sm">
+              <select value={levelFilter} onChange={e => handleLevelChange(e.target.value)} className="px-4 py-2.5 rounded-[var(--radius-sm)] text-sm">
                 <option value="all">{t('alerts.filter.allLevels', 'All Levels')}</option>
                 <option value="emergency">{t('alerts.severity.emergency', 'Emergency')}</option>
                 <option value="critical">{t('alerts.severity.critical', 'Critical')}</option>
@@ -466,12 +513,12 @@ export default function AlertsPage() {
                 <option value="High">{t('alerts.severity.high', 'High')}</option>
                 <option value="Medium">{t('alerts.severity.medium', 'Medium')}</option>
               </select>
-              <select value={sourceFilter} onChange={e => setSourceFilter(e.target.value)} className="px-4 py-2.5 rounded-[var(--radius-sm)] text-sm">
+              <select value={sourceFilter} onChange={e => handleSourceChange(e.target.value)} className="px-4 py-2.5 rounded-[var(--radius-sm)] text-sm">
                 <option value="all">{t('alerts.filter.allSources', 'All sources')}</option>
                 <option value="history">{t('alerts.filter.history', 'History')}</option>
                 <option value="live">{t('alerts.filter.live', 'Live')}</option>
               </select>
-              <select value={deviceFilter} onChange={e => setDeviceFilter(e.target.value)} className="px-4 py-2.5 rounded-[var(--radius-sm)] text-sm">
+              <select value={deviceFilter} onChange={e => handleDeviceChange(e.target.value)} className="px-4 py-2.5 rounded-[var(--radius-sm)] text-sm">
                 <option value="all">{t('alerts.filter.allDevices', 'All devices')}</option>
                 {deviceOptions.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
@@ -572,8 +619,8 @@ export default function AlertsPage() {
                           </td>
                           <td className="p-3">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button onClick={() => { setEditingRule(r); setShowRulesForm(true); }} className="p-1.5 rounded text-[var(--text-tertiary)] hover:text-[var(--emerald)] hover:bg-white/[0.05] transition-colors" aria-label={t('alerts.editRule', 'Edit rule')}><Pencil size={13} /></button>
-                              <button onClick={() => deleteRule(r.id)} className="p-1.5 rounded text-[var(--text-tertiary)] hover:text-[var(--rose)] hover:bg-white/[0.05] transition-colors" aria-label={t('alerts.deleteRule', 'Delete rule')}><Trash2 size={13} /></button>
+                              <button onClick={() => { setEditingRule(r); setShowRulesForm(true); }} className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1.5 rounded text-[var(--text-tertiary)] hover:text-[var(--emerald)] hover:bg-white/[0.05] transition-colors" aria-label={t('alerts.editRule', 'Edit rule')}><Pencil size={13} aria-hidden="true" /></button>
+                              <button onClick={() => setPendingRuleDelete(r.id)} className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1.5 rounded text-[var(--text-tertiary)] hover:text-[var(--rose)] hover:bg-white/[0.05] transition-colors" aria-label={t('alerts.deleteRule', 'Delete rule')}><Trash2 size={13} aria-hidden="true" /></button>
                             </div>
                           </td>
                         </tr>
@@ -594,6 +641,14 @@ export default function AlertsPage() {
           onSave={saveRule}
         />
       )}
+      <ConfirmDialog
+        open={pendingRuleDelete !== null}
+        title={t('confirm.deleteTitle', 'Delete this item?')}
+        message={t('alerts.deleteRuleConfirm', 'Delete alert rule {id}?', { id: pendingRuleDelete ?? '' })}
+        confirmLabel={t('confirm.delete', 'Delete')}
+        onConfirm={() => pendingRuleDelete && deleteRule(pendingRuleDelete)}
+        onCancel={() => setPendingRuleDelete(null)}
+      />
       {showThresholds && <ThresholdsModal onClose={() => setShowThresholds(false)} />}
     </div>
   );

@@ -16,8 +16,9 @@ import {
   Activity, Sigma, Cpu, Sun, ThermometerSnowflake, Umbrella,
   Gauge as GaugeIcon, Lightbulb, Wheat, Thermometer as ThermometerIcon,
   Home, Shield, Users, Lock, CheckCircle2, BrainCircuit, ShieldCheck, BookOpen,
-  History, Sliders, RotateCcw, Play, Target,
+  History, Sliders, RotateCcw, Play, Target, GitCompareArrows,
 } from 'lucide-react';
+import CompareVirtualSensors from './CompareVirtualSensors';
 import type { ComponentType } from 'react';
 
 const COMPUTED_ICONS: Record<string, ComponentType<any>> = {
@@ -339,6 +340,8 @@ export default function VirtualSensorsPage() {
     setScenarioOverrides(next);
   };
 
+  const [activeTab, setActiveTab] = useState<'overview' | 'compare'>('overview');
+
   const hasAnyData = physicalKeys.length > 0 || estimated.length > 0 || computed.length > 0;
   const avgConf = estimated.length > 0
     ? Math.round(estimated.reduce((s, e) => s + e.confidence, 0) / estimated.length)
@@ -375,6 +378,26 @@ export default function VirtualSensorsPage() {
         subtitle={t('virtualSensors.subtitle', 'Estimate missing sensor values from available measurements using scientifically-validated models')}
       />
 
+      <div className="flex gap-1 mb-6 p-1 rounded-lg" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+        {([
+          { id: 'overview' as const, label: t('virtualSensors.tabs.overview', 'Overview'), icon: <GaugeIcon size={14} /> },
+          { id: 'compare' as const, label: t('virtualSensors.tabs.compare', 'Compare'), icon: <GitCompareArrows size={14} /> },
+        ]).map(tab => (
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+              activeTab === tab.id
+                ? 'bg-[var(--emerald)]/15 text-[var(--emerald)]'
+                : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
+            }`}>
+            {tab.icon} {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'compare' && <CompareVirtualSensors />}
+
+      {activeTab === 'overview' && (
+      <>
       {/* Key stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 md:gap-3 mb-6 grid-entrance">
         <StatCard label={t('virtualSensors.stat.physical', 'Physical Sensors')} value={physicalKeys.length} accent="emerald" icon={<Cpu size={16} />} />
@@ -844,6 +867,8 @@ export default function VirtualSensorsPage() {
             </div>
           )}
         </>
+      )}
+      </>
       )}
     </div>
   );

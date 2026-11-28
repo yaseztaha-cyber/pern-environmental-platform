@@ -82,8 +82,31 @@ class ForecastEngine:
         ab = int(np.digitize(anom_abs, np.asarray(a_edges, float), right=True))
         return f"m{month:02d}|v{vb}|a{ab}"
 
-    def _qhat(self, h, bin_key):
+    def _qhat(self, h, bin_key, method="anomaly"):
+        """Look up the conformal qhat for a bin key and serving method.
+
+        Per-method conformal tables (R-F1): when the artifact carries
+        method-specific qhat tables (e.g. ``qhats_nwp_mos``), use the one
+        matching the served center's method.  Falls back to the pooled
+        ``qhats`` table for backward compatibility with older artifacts.
+        """
         rec = self.artifact["horizons"][h]
+        # Try method-specific table first (R-F1 per-method conformal)
+        method_table_key = f"qhats_{method}"
+        method_qhats = rec.get(method_table_key)
+        if method_qhats and bin_key in method_qhats:
+            return float(method_qhats[bin_key])
+        method_month_fb_key = f"month_fallback_{method}"
+        method_global_fb_key = f"global_fallback_{method}"
+        method_month_fb = rec.get(method_month_fb_key, {})
+        method_global_fb = rec.get(method_global_fb_key)
+        if method_qhats is not None and method_month_fb:
+            month = bin_key.split("|")[0]
+            if month in method_month_fb:
+                return float(method_month_fb[month])
+            if method_global_fb is not None:
+                return float(method_global_fb)
+        # Fall back to pooled table (backward compat)
         if bin_key in rec["qhats"]:
             return float(rec["qhats"][bin_key])
         month = bin_key.split("|")[0]
@@ -216,7 +239,7 @@ class ForecastEngine:
         vol = self._seasonal_vol(h, ctx["si"], ts)
         anom_abs = abs(float(ctx["anomaly"]))
         bin_key = self._bin_key(h, ctx["si"], ts, vol, anom_abs)
-        half = self._qhat(h, bin_key) * float(rec["inflation"])
+        half = self._qhat(h, bin_key, method=method) * float(rec["inflation"])
         lo, hi = float(center - half), float(center + half)
         alpha = float(rec["alpha_tuned"])
         cov = 1.0 - alpha

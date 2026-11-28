@@ -62,6 +62,10 @@ function start() {
           device: device.id,
           timestamp: Date.now(),
           sensors,
+          // First-party simulator output is synthetic by construction and
+          // must stay labeled end-to-end (F-05/F-08 remediation).
+          provenance: 'simulated',
+          source: 'device-simulator',
         };
         mqttClient.publish(`pern/sensors/${device.id}/data`, JSON.stringify(payload));
       }

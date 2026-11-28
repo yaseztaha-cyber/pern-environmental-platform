@@ -1,0 +1,84 @@
+# PERN Enterprise — AI forecast microservice (pern-ai).
+#
+# The calibrated forecast artifact (models/forecast_artifact.joblib) and the
+# benchmark tables are baked into the image (see pern-ai/Dockerfile). Rebuild
+# and push the image whenever the artifact is rebuilt:
+#   docker build -t ghcr.io/yaseztaha-cyber/pern-ai:latest pern-ai
+#   docker push ghcr.io/yaseztaha-cyber/pern-ai:latest
+#
+# Without a model artifact the service still starts but /v1/forecast answers
+# 503 "no model artifact" (honest degradation — the backend maps that to
+# AI_UNAVAILABLE).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pern-ai
+  labels:
+    app: pern
+    component: ai
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: pern-ai
+  template:
+    metadata:
+      labels:
+        app: pern-ai
+        component: ai
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: pern-ai
+        image: ghcr.io/yaseztaha-cyber/pern-ai:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8000
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 20
+          timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pern-ai-service
+  labels:
+    app: pern
+    component: ai
+spec:
+  selector:
+    app: pern-ai
+  ports:
+  - name: http
+    port: 8000
+    targetPort: http
+  type: ClusterIP

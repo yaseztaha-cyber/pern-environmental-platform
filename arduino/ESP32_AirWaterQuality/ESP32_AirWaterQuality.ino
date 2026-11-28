@@ -5,10 +5,14 @@
  * ============================================================
  *  Sensors:
  *    DHT22   (GPIO4)   -> temperature (degC), humidity (%RH)
- *    MQ135   (GPIO34)  -> CO2 / NH3 / smoke (ppm) with T+H correction
- *    TDS     (GPIO35)  -> total dissolved solids (ppm)
- *    pH      (GPIO32)  -> pH level
- *    Dust    (GPIO39/VN) -> particulate matter (ADC + voltage)
+ *    MQ135   (GPIO34)  -> CO2 / NH3 / smoke as ESTIMATED ppm (uncalibrated;
+ *                         auto clean-air R0 after 2-min warm-up, T+H corrected)
+ *    TDS     (GPIO35)  -> total dissolved solids (ppm, DFRobot curve, not
+ *                         lab-calibrated)
+ *    pH      (GPIO32)  -> pH level (linear ADC mapping, NOT calibrated —
+ *                         requires buffer solutions; see phCalibrationOffset)
+ *    Dust    (GPIO39/VN) -> RAW dust ADC + voltage only. No PM calibration
+ *                         curve is applied, so this is NOT µg/m³ PM2.5.
  *
  *  Connectivity:
  *    - MQTT: publishes every cycle to pern/sensors/{deviceId}/data
@@ -18,7 +22,10 @@
  *  MQTT CONTRACT (matches pern-backend/protocols/mqtt-adapter.js):
  *    OUT  pern/sensors/{deviceId}/data
  *         { device, timestamp, sensors: { tmp, hum, co2, nh3, smoke,
- *           tds, ph, dust_raw, dust_volt }, fw, apiKey }
+ *           tds, ph, dust_raw, dust_volt }, meta: { units, calibrated },
+ *           fw, apiKey }
+ *         timestamp = UTC epoch ms from NTP; omitted until NTP is synced so
+ *         the backend stamps server receive time instead of a bogus time.
  *    IN   pern/actuators/{deviceId}/command
  *         { actuator, action, value }
  *
@@ -26,6 +33,9 @@
  *    - PubSubClient (Nick O'Leary)
  *    - ArduinoJson (Benoit Blanchon)
  *    - DHT sensor library (Adafruit)
+ *
+ *  SECURITY: never commit real Wi-Fi/MQTT credentials. Fill the
+ *  placeholders below locally before flashing.
  * ============================================================
  */
 
@@ -34,13 +44,14 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <DHT.h>
+#include <time.h>
 #include <math.h>
 
 // ============================================================
 //  WI-FI & MQTT SETTINGS
 // ============================================================
-const char* WIFI_SSID = "Nazeer2025";
-const char* WIFI_PASS = "Nm1980@Wy1980@";
+const char* WIFI_SSID = "YOUR_WIFI_SSID";
+const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
 
 // Public EMQX broker (shared with PERN backend)
 const char* MQTT_SERVER = "broker.emqx.io";
@@ -169,6 +180,11 @@ void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print(" connected -> ");
     Serial.println(WiFi.localIP());
+    // NTP: the backend stores UTC epoch milliseconds. Without NTP the sketch
+    // must NOT send millis() (uptime) as a timestamp — it would date readings
+    // to 1970. configTime starts the sync; time is used once plausible.
+    configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+    Serial.println("[NTP] Sync requested");
   } else {
     Serial.println(" FAILED");
   }
@@ -227,11 +243,17 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 //  MQTT PUBLISH — send all sensor readings
 // ============================================================
 void publishMqtt() {
-  StaticJsonDocument<512> doc;
-  doc["device"]    = DEVICE_ID;
-  doc["timestamp"] = millis();
-  doc["fw"]        = "v6.0";
-  doc["apiKey"]    = API_KEY;
+  StaticJsonDocument<768> doc;
+  doc["device"] = DEVICE_ID;
+  // UTC epoch ms from NTP. Omitted until the clock is plausible (~>2020) so
+  // the backend stamps server receive time instead of storing uptime millis
+  // as a 1970 date.
+  time_t epochSec = time(nullptr);
+  if (epochSec > 1700000000) {
+    doc["timestamp"] = (uint64_t)epochSec * 1000ULL;
+  }
+  doc["fw"]     = "v6.0";
+  doc["apiKey"] = API_KEY;
 
   JsonObject sensors = doc.createNestedObject("sensors");
   sensors["tmp"]       = round(webTemp * 100.0) / 100.0;
@@ -244,7 +266,23 @@ void publishMqtt() {
   sensors["dust_raw"]  = webDustRaw;
   sensors["dust_volt"] = round(webDustVolt * 100.0) / 100.0;
 
-  char buf[512];
+  // Honest metadata: declared units + calibration status. pH/TDS/dust have
+  // no lab calibration in this sketch; MQ135 estimates rest on the
+  // automatic clean-air R0 baseline only.
+  JsonObject meta = doc.createNestedObject("meta");
+  meta["calibrated"] = false;
+  JsonObject units = meta.createNestedObject("units");
+  units["tmp"]       = "C";
+  units["hum"]       = "%";
+  units["co2"]       = "ppm";
+  units["nh3"]       = "ppm";
+  units["smoke"]     = "ppm";
+  units["tds"]       = "ppm";
+  units["ph"]        = "pH";
+  units["dust_raw"]  = "adc";
+  units["dust_volt"] = "V";
+
+  char buf[768];
   size_t len = serializeJson(doc, buf, sizeof(buf));
 
   String topic = String("pern/sensors/") + DEVICE_ID + "/data";
@@ -304,8 +342,8 @@ void handleRoot() {
   if (!mq135Ready) {
     html += "<div class='card'><h2>Air Quality (MQ135)</h2><p style='font-size:1.1em; color:#fbbf24;'>Warming up...<br>(2 mins)</p></div>";
   } else {
-    html += "<div class='card'><h2>Carbon Dioxide</h2><p>" + String(webCO2, 0) + " <span style='font-size:0.4em;'>PPM</span></p></div>";
-    html += "<div class='card'><h2>Smoke & Gases</h2><p>" + String(webSmoke, 0) + " <span style='font-size:0.4em;'>idx</span></p></div>";
+    html += "<div class='card'><h2>Carbon Dioxide (est.)</h2><p>" + String(webCO2, 0) + " <span style='font-size:0.4em;'>PPM</span></p></div>";
+    html += "<div class='card'><h2>Smoke & Gases (est.)</h2><p>" + String(webSmoke, 0) + " <span style='font-size:0.4em;'>PPM</span></p></div>";
   }
 
   // Water Quality
@@ -495,7 +533,7 @@ void setup() {
   // MQTT
   mqtt.setServer(MQTT_SERVER, MQTT_PORT);
   mqtt.setCallback(mqttCallback);
-  mqtt.setBufferSize(512);
+  mqtt.setBufferSize(768);
   mqttConnect();
 
   // Web server

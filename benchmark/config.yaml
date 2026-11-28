@@ -1,0 +1,88 @@
+benchmark_version: "1.0.0"
+seed: 20261019
+runs_dir: benchmark-results
+cache_dir: bench-data/cache
+
+target:
+  variable: daily_mean_2m_temperature
+  unit: "deg C"
+  grid_sites:
+    latitude: [30.0, 30.5, 31.0, 31.5]
+    longitude: [30.5, 31.0, 31.5, 32.0]
+
+windows:
+  power_start: "2022-01-01"
+  test_end: "2026-08-31"
+  embargo_note: "test dates <= 2026-08-31; retrieval on/after 2026-10-19 keeps >=49d lag"
+  folds:
+    - id: A
+      train_through: "2025-03-31"
+      test: ["2025-04-01", "2025-09-30"]
+    - id: B
+      train_through: "2025-09-30"
+      test: ["2025-10-01", "2026-03-31"]
+    - id: C
+      train_through: "2026-03-31"
+      test: ["2026-04-01", "2026-08-31"]
+
+horizons: [1, 7, 30]
+
+sources:
+  nasa_power:
+    base: "https://power.larc.nasa.gov/api/temporal/daily/point"
+    params: [T2M, T2M_MAX, T2M_MIN]
+    community: AG
+    role: [train, truth_grid]
+  ghcn:
+    station_list: "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/doc/ghcnd-stations.txt"
+    element: [TAVG, TMAX, TMIN]
+    bbox_km_of_grid: 60
+    min_test_coverage_frac: 0.4
+    midpoint_proxy_policy: "separate-label"
+    role: [truth_station, obs_station]
+  open_meteo_prev_runs:
+    base: "https://previous-runs-api.open-meteo.com/v1/forecast"
+    primary_model: ecmwf_ifs025
+    fallback_models: [icon_seamless, gfs_hrrr, best_match]
+    leads: [1, 7]
+    daily: temperature_2m_mean
+    role: [nwp_input, competitor]
+  epa_aqi_ref:
+    role: [aqi_reference_vectors]
+
+eligibility:
+  truth_range: [-25.0, 55.0]
+  obs_required_all_methods: true
+  trailing30_min_valid: 15
+
+methods:
+  served_variants: [pern, pern-no-nwp]
+  baselines: [persistence, trailing30, climatology, competitor]
+
+metrics:
+  primary: mae
+  secondary: [rmse, bias, medae, n, missing_pct]
+  skill_definition: "1 - MAE_pern/MAE_baseline (paired cases)"
+  coverage_tolerance: 0.05
+
+statistics:
+  bootstrap:
+    b: 2000
+    seed: 20261019
+    block: "site x iso-week"
+    ci: 0.95
+
+acceptance:
+  min_paired_cases_per_horizon: 3000
+  min_stations_station_track: 5
+  min_test_months_contiguous: 12
+  supported_rule: "skill>0 vs persistence AND climatology; CI vs worse of the two excludes 0"
+  miscalibration_flag_abs: 0.05
+
+# Open-Meteo previous-runs parameters (filled exactly as documented by the API at fetch time)
+prev_runs_api:
+  endpoints_doc: "https://open-meteo.com/en/docs/previous-runs-api"
+
+location:
+  pernai_root: ../pern-ai
+  bench_artifacts_dir: artifacts

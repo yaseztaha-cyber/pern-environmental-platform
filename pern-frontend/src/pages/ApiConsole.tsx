@@ -89,7 +89,7 @@ export default function ApiConsole() {
   };
 
   const generateCurl = (ep: ApiEndpoint) => {
-    let cmd = `curl -X ${ep.method} http://localhost:3000${ep.path.replace(/:id/, 'demo')}`;
+    let cmd = `curl -X ${ep.method} http://localhost:3100${ep.path.replace(/:id/, 'demo')}`;
     if (ep.method === 'POST' && requestBody) {
       cmd += ` -H "Content-Type: application/json" -d '${requestBody}'`;
     }

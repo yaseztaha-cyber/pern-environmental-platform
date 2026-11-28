@@ -35,7 +35,7 @@ describe('AI Confidence Client', () => {
 
   it('returns null on service failure (fallback path)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
-    const result = await aiClient.getConfidence('waqi', { source_id: 's1' });
+    const result = await aiClient.getConfidence('waqi', { source_id: 's1', latitude: 30, longitude: 31 });
     expect(result).toBeNull();
     expect(aiClient.getLastError()).toBeTruthy();
   });
@@ -46,7 +46,7 @@ describe('AI Confidence Client', () => {
       json: async () => ({ score: 0, method: 'unavailable', detail: 'no model artifact' }),
     });
     vi.stubGlobal('fetch', fetchMock);
-    const result = await aiClient.getConfidence('openaq', { source_id: 's1' });
+    const result = await aiClient.getConfidence('openaq', { source_id: 's1', latitude: 30, longitude: 31 });
     expect(result).toBeNull();
   });
 
@@ -61,13 +61,16 @@ describe('AI Confidence Client', () => {
 });
 
 describe('Trust Engine x AI', () => {
-  it('computeConfidence stays on the heuristic (sync, unchanged factors)', () => {
+  it('computeConfidence stays sync, heuristic — and refuses to emit a number with no evidence', () => {
     const { overall, factors } = trustEngine.computeConfidence('waqi', { source_id: 's1', parameters: { pm25: { value: 40 } } }, []);
-    expect(overall).toBeGreaterThan(0);
-    expect(overall).toBeLessThanOrEqual(0.98);
     expect(factors.baseTrust).toBe(0.85);
-    expect(factors.historicalAccuracy).toBe(0.85);
+    expect(factors.historicalAccuracy).toBeNull();
+    expect(factors.historicalAccuracySource).toBe('unavailable');
     expect(factors.method).toBe('heuristic');
+    // Only baseTrust is known here (no timestamp, no neighbors, no AI) — the
+    // gate refuses to pass off the prior as a computed score.
+    expect(overall).toBeNull();
+    expect(factors.reason).toBe('insufficient_evidence');
   });
 
   it('computeConfidenceWithAI blends the AI score as historical accuracy', async () => {
@@ -84,16 +87,19 @@ describe('Trust Engine x AI', () => {
     expect(overall).toBeGreaterThan(0);
   });
 
-  it('computeConfidenceWithAI falls back to heuristic on AI failure', async () => {
+  it('AI failure leaves historical accuracy unknown — no fabricated 0.85 fallback', async () => {
     const { overall, factors } = await trustEngine.computeConfidenceWithAI(
       'waqi',
       { source_id: 's1', parameters: { pm25: { value: 40 } } },
       [],
       { aiOverride: null }
     );
-    expect(factors.historicalAccuracy).toBe(0.85);
+    expect(factors.historicalAccuracy).toBeNull();
+    expect(factors.historicalAccuracySource).toBe('unavailable');
     expect(factors.method).toBe('heuristic');
-    expect(overall).toBeGreaterThan(0);
+    // No measurements beyond the prior → no score emitted at all.
+    expect(overall).toBeNull();
+    expect(factors.reason).toBe('insufficient_evidence');
   });
 
   it('an AI score above the heuristic raises the overall score', async () => {

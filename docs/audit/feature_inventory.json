@@ -1,0 +1,624 @@
+{
+  "project": "PERN Platform",
+  "version": "1.0.0",
+  "audit_date": "2026-11-08",
+  "summary": {
+    "total_features": 87,
+    "completed": 52,
+    "in_progress": 18,
+    "blocked": 17
+  },
+  "categories": {
+    "core_platform": {
+      "name": "Core Platform",
+      "features": [
+        {
+          "id": "CP-001",
+          "name": "PostgreSQL Database Schema",
+          "status": "completed",
+          "description": "Multi-tenant schema with organizations, users, devices, sensors, readings, automation rules, alerts, notifications, audit logs, compliance frameworks, API keys, shared dashboards, reports, data retention policies",
+          "files": ["pern-backend/db/schema.sql", "pern-backend/db/init.js"]
+        },
+        {
+          "id": "CP-002",
+          "name": "Express REST API",
+          "status": "completed",
+          "description": "RESTful API with 60+ endpoints across auth, sensors, readings, devices, automation, alerts, notifications, organizations, protocols, firmware, webhooks, reports, export, users, seeds, data retention",
+          "files": ["pern-backend/server.js", "pern-backend/routes/*.js"]
+        },
+        {
+          "id": "CP-003",
+          "name": "JWT/Logto Authentication",
+          "status": "completed",
+          "description": "JWT verification with Logto OIDC integration, refresh tokens, 2FA, password reset, email verification (disabled), RBAC roles (admin, member, viewer, device)",
+          "files": ["pern-backend/auth.js", "pern-backend/routes/auth.js", "pern-backend/middleware/rbac.js"]
+        },
+        {
+          "id": "CP-004",
+          "name": "MQTT Integration",
+          "status": "completed",
+          "description": "Shared Mosquitto broker connection, topic subscriptions (pern/sensors/+/data, pern/devices/+/status, pern/devices/+/heartbeat, pern/actuator-status, pern/devices/+/ota/status, pern/devices/+/config/ack), auto-reconnect with jitter",
+          "files": ["pern-backend/server.js", "pern-backend/services/automation-engine.js"]
+        },
+        {
+          "id": "CP-005",
+          "name": "WebSocket Server (Actuator)",
+          "status": "completed",
+          "description": "Port 8081, broadcasts sensor readings, alerts, actuator status, device heartbeats, OTA status, config acknowledgments",
+          "files": ["pern-backend/websocket/actuator-ws.js"]
+        },
+        {
+          "id": "CP-006",
+          "name": "React 19 + Vite Frontend",
+          "status": "completed",
+          "description": "TypeScript, Tailwind CSS, React Router v6, 20+ pages/components, responsive layout, dark mode support",
+          "files": ["pern-frontend/src/**", "pern-frontend/vite.config.ts", "pern-frontend/tailwind.config.js"]
+        },
+        {
+          "id": "CP-007",
+          "name": "UI/UX Transformation",
+          "status": "completed",
+          "description": "New color palette (--color-bg, --color-fg, --color-primary, etc.), typography scale, 4px spacing system, data-state indicators, flat bordered panels, compact header, EHI+metrics grid, trend chart+side panels, virtual/live sensor grids, simplified sidebar",
+          "files": ["pern-frontend/src/index.css", "pern-frontend/tailwind.config.js", "pern-frontend/src/App.tsx", "pern-frontend/src/pages/Dashboard.tsx", "pern-frontend/src/components/Sidebar.tsx"]
+        },
+        {
+          "id": "CP-008",
+          "name": "Email Verification Disabled",
+          "status": "completed",
+          "description": "REQUIRE_EMAIL_VERIFICATION=false in .env, /verify-email route removed from App.tsx, Login.tsx no longer navigates to /verify-email",
+          "files": ["pern-backend/.env", "pern-frontend/src/App.tsx", "pern-frontend/src/pages/Login.tsx"]
+        },
+        {
+          "id": "CP-009",
+          "name": "Python Validation Service (pern-ai)",
+          "status": "completed",
+          "description": "FastAPI service on port 8000 with /v1/forecast, /v1/benchmark (GET), scientific validation, drift detection, SHAP explainability",
+          "files": ["pern-ai/main.py", "pern-ai/services/*.py"]
+        }
+      ]
+    },
+    "environmental_monitoring": {
+      "name": "Environmental Monitoring",
+      "features": [
+        {
+          "id": "EM-001",
+          "name": "Real-time Sensor Ingestion",
+          "status": "completed",
+          "description": "HTTP, MQTT, WebSocket ingestion with unified pipeline, provenance tracking (measured/simulated/unknown), timestamp validation (2020-now+5min), sensor value sanitization (reject NaN/Infinity/booleans/nulls/empty/physically-impossible)",
+          "files": ["pern-backend/server.js (ingestReading)", "pern-backend/lib/sensor-validation.js", "pern-backend/lib/timestamps.js", "pern-backend/lib/provenance.js"]
+        },
+        {
+          "id": "EM-002",
+          "name": "Environmental Health Index (EHI)",
+          "status": "completed",
+          "description": "AQI calculation, pollen index, comfort index, composite EHI with sub-indices, historical trends, 60s cache",
+          "files": ["pern-backend/services/analysis-engine.js", "pern-backend/routes/ehi.js", "pern-frontend/src/pages/Dashboard.tsx"]
+        },
+        {
+          "id": "EM-003",
+          "name": "Multi-source Data Providers",
+          "status": "blocked",
+          "description": "OpenAQ, CAMS, WAQI, FIRMS, Open-Meteo integrations - provider API keys not set, unverified",
+          "files": ["pern-backend/routes/openaq.js", "pern-backend/services/global-ingestion.js", "pern-backend/.env"]
+        },
+        {
+          "id": "EM-004",
+          "name": "Global Sensors v3",
+          "status": "completed",
+          "description": "World map with sensor clustering, provider badges, data quality indicators, fixed Array.isArray guard at line 82",
+          "files": ["pern-frontend/src/components/GlobalSensorsV3.tsx"]
+        },
+        {
+          "id": "EM-005",
+          "name": "Plume Map",
+          "status": "completed",
+          "description": "Wind visualization with Open-Meteo integration, fixed optional chaining + response validation at line 162",
+          "files": ["pern-frontend/src/components/PlumeMap.tsx"]
+        },
+        {
+          "id": "EM-006",
+          "name": "Virtual Sensor Framework",
+          "status": "in_progress",
+          "description": "Deterministic formulas, composite scores, ML estimates - research engine implemented, eligibility validation, cross-sensor correlation/inconsistency detection, NOT empirically validated against physical measurements",
+          "files": ["pern-backend/services/research-engine.js", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "EM-007",
+          "name": "Device Simulator",
+          "status": "completed",
+          "description": "ESP32-like simulator with configurable sensors, MQTT publishing, health telemetry (RSSI, heap, uptime, firmware, IP, WiFi channel, CPU freq)",
+          "files": ["pern-backend/device-simulator.js", "pern-backend/protocols/protocol-manager.js"]
+        },
+        {
+          "id": "EM-008",
+          "name": "Protocol Adapters",
+          "status": "completed",
+          "description": "Modbus RTU/TCP, BACnet/IP, LoRaWAN, HTTP adapter, OPC-UA stub - unified into shared ingestion path",
+          "files": ["pern-backend/protocols/*.js", "pern-backend/protocols/protocol-manager.js"]
+        }
+      ]
+    },
+    "automation_control": {
+      "name": "Automation & Control",
+      "features": [
+        {
+          "id": "AC-001",
+          "name": "Automation Engine",
+          "status": "completed",
+          "description": "Rule evaluation on every ingestion, conditions (>, <, >=, <=, ==, !=, between, outside, change), actions (ntfy, webhook, actuator, email, notification), rule CRUD, logs, reload",
+          "files": ["pern-backend/services/automation-engine.js", "pern-backend/routes/automation-control.js", "pern-backend/routes/automation-rules.js"]
+        },
+        {
+          "id": "AC-002",
+          "name": "Actuator Control",
+          "status": "completed",
+          "description": "Digital/analog/servo/relay/PWM/valve/dimmer/pump/fan/heater/cooler/lock/cover/vent/irrigation/mister types, state tracking, scheduling, safety interlocks, MQTT command/feedback topics",
+          "files": ["pern-backend/routes/actuators.js", "pern-backend/websocket/actuator-ws.js"]
+        },
+        {
+          "id": "AC-003",
+          "name": "Alert Engine",
+          "status": "completed",
+          "description": "Threshold-based alerts (warn/crit), hysteresis, escalation policies, acknowledgment, resolution, broadcast via WebSocket/ntfy, 60s escalation checker",
+          "files": ["pern-backend/services/alert-engine.js", "pern-backend/routes/alerts.js", "pern-backend/routes/alert-rules.js"]
+        },
+        {
+          "id": "AC-004",
+          "name": "Anomaly Detection",
+          "status": "completed",
+          "description": "Z-score statistical detection with deterministic evidence (zScore, mean, stdDev, value, threshold), curated citations (no LLM in hot path), broadcast with references",
+          "files": ["pern-backend/services/anomaly-detector.js", "pern-backend/services/ai-references.js", "pern-backend/server.js (ingestReading)"]
+        },
+        {
+          "id": "AC-005",
+          "name": "Notification Dispatcher",
+          "status": "completed",
+          "description": "Multi-channel (ntfy, email, webhook, push), templating, deduplication, retry with exponential backoff, WebSocket broadcast",
+          "files": ["pern-backend/services/notification-dispatcher.js", "pern-backend/routes/notifications.js"]
+        }
+      ]
+    },
+    "research_engine": {
+      "name": "Research Engine (Scientific ML)",
+      "features": [
+        {
+          "id": "RE-001",
+          "name": "Research Experiment Registry",
+          "status": "completed",
+          "description": "Create/list/get/update experiments with research question, hypothesis, task type, target variable, dataset version/hash, input features, candidate models, baselines, validation protocol, random seeds, eligibility checks",
+          "files": ["pern-backend/services/research-engine.js (createExperiment, getExperiment, listExperiments, updateExperimentStatus, checkExperimentEligibility)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-002",
+          "name": "Data Quality Assessment",
+          "status": "completed",
+          "description": "Missing values, duplicate timestamps, future timestamps, out-of-order, flatline, sudden jumps, stale data detection - returns HEALTHY/SUSPECT/DEGRADED/INSUFFICIENT_DATA status with metrics",
+          "files": ["pern-backend/services/research-engine.js (assessDataQuality)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-003",
+          "name": "Sensor Health Engine",
+          "status": "completed",
+          "description": "Data availability, noise level (CV), calibration age, communication stability - returns HEALTHY/SUSPECT/DEGRADED/CALIBRATION_REQUIRED/DISCONNECTED/INSUFFICIENT_DATA",
+          "files": ["pern-backend/services/research-engine.js (assessSensorHealth)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-004",
+          "name": "Calibration Engine",
+          "status": "completed",
+          "description": "Linear calibration fitting (slope, intercept, MAE, RMSE, bias, max_abs_error), model comparison (identity vs linear), ranking by MAE",
+          "files": ["pern-backend/services/research-engine.js (fitLinearCalibration, compareCalibrationModels)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-005",
+          "name": "Virtual Sensor Research Framework",
+          "status": "in_progress",
+          "description": "Eligibility validation (target defined, inputs available, labels >=10, provenance verified non-simulated), sensor types (deterministic, composite, ML), NOT empirically validated",
+          "files": ["pern-backend/services/research-engine.js (validateVirtualSensorEligibility, VIRTUAL_SENSOR_TYPES)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-006",
+          "name": "Cross-Sensor Intelligence",
+          "status": "completed",
+          "description": "Pearson correlation matrix with strength classification (strong/moderate/weak), inconsistency detection (temp/humidity, flatline across sensors)",
+          "files": ["pern-backend/services/research-engine.js (computeCrossSensorCorrelation, detectCrossSensorInconsistency)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-007",
+          "name": "Research Priority Engine",
+          "status": "completed",
+          "description": "Scoring: data availability (0-30), independent labels (0-25), practical value (0-20), computational cost (0-15), hardware requirements (0-10)",
+          "files": ["pern-backend/services/research-engine.js (prioritizeExperiments)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-008",
+          "name": "Model Governance",
+          "status": "in_progress",
+          "description": "Register candidate models, promote to champion with evidence checks (has metrics, MAE threshold, benchmarked, reproducible, dataset tracked), demote current champion, list with filters",
+          "files": ["pern-backend/services/research-engine.js (registerModel, promoteModel, listModels)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-009",
+          "name": "Experiment Execution",
+          "status": "in_progress",
+          "description": "executeExperiment calls scientific-validation.benchmarkForecast, returns methods with MAE/RMSE/bias/R2, evaluation summary - Python integration unresolved (endpoint /v1/benchmark/forecast missing)",
+          "files": ["pern-backend/services/research-engine.js (executeExperiment)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-010",
+          "name": "Experiment Reproduction",
+          "status": "completed",
+          "description": "Creates new experiment with same config, executes, compares metrics (MAE diff), reproduction_status enum (REPRODUCED_EXACTLY, REPRODUCED_WITHIN_TOLERANCE, REPRODUCTION_MISMATCH, REPRODUCTION_FAILED, DATASET_VERSION_CHANGED), reproducible boolean",
+          "files": ["pern-backend/services/research-engine.js (reproduceExperiment)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-011",
+          "name": "Benchmark Execution",
+          "status": "completed",
+          "description": "Real persistence/climatology baselines (not Math.random), chronological 80/20 split, input validation, NOT_EVALUABLE/NOT_IMPLEMENTED statuses, registers as experiment",
+          "files": ["pern-backend/services/research-engine.js (runBenchmark)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-012",
+          "name": "Dataset Management",
+          "status": "completed",
+          "description": "Register datasets with name, source, license, fingerprint, metadata; list registered datasets",
+          "files": ["pern-backend/services/research-engine.js (registerDataset, listDatasets)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-013",
+          "name": "Artifact Management",
+          "status": "completed",
+          "description": "Register artifact (modelId, path, checksum, version, metadata), verify artifact (SHA256)",
+          "files": ["pern-backend/services/research-engine.js (registerArtifact, verifyArtifact)", "pern-backend/routes/research.js"]
+        },
+        {
+          "id": "RE-014",
+          "name": "Research Workbench Frontend",
+          "status": "blocked",
+          "description": "Not implemented - needs experiment dashboard, benchmark runner, model registry UI, reproduction viewer, dataset explorer",
+          "files": []
+        }
+      ]
+    },
+    "compliance_reporting": {
+      "name": "Compliance & Reporting",
+      "features": [
+        {
+          "id": "CR-001",
+          "name": "Compliance Engine",
+          "status": "completed",
+          "description": "Framework seeding (ISO 14001, EPA, GDPR, custom), requirement mapping, evidence collection, audit trail, assessment workflows",
+          "files": ["pern-backend/services/compliance-engine.js", "pern-backend/routes/compliance.js"]
+        },
+        {
+          "id": "CR-002",
+          "name": "Report Generation",
+          "status": "completed",
+          "description": "Scheduled/on-demand reports, templates, PDF/CSV/JSON export, email delivery, shared dashboards with public links",
+          "files": ["pern-backend/routes/reports.js", "pern-backend/routes/export.js", "pern-backend/routes/shared-dashboards.js"]
+        },
+        {
+          "id": "CR-003",
+          "name": "Data Retention",
+          "status": "completed",
+          "description": "Configurable policies per table, hourly cleanup job, soft/hard delete, audit log retention",
+          "files": ["pern-backend/services/data-retention.js", "pern-backend/routes/data-retention.js"]
+        },
+        {
+          "id": "CR-004",
+          "name": "Audit Logging",
+          "status": "completed",
+          "description": "Every state-changing /api request logged with request_id, user, org, method, path, timestamp, before/after state",
+          "files": ["pern-backend/middleware/audit-logger.js", "pern-backend/db/schema.sql (audit_logs)"]
+        },
+        {
+          "id": "CR-005",
+          "name": "Poster Creation",
+          "status": "blocked",
+          "description": "Cannot generate PDF/PowerPoint/images - model limitation, no examples provided",
+          "files": []
+        }
+      ]
+    },
+    "security_operations": {
+      "name": "Security & Operations",
+      "features": [
+        {
+          "id": "SO-001",
+          "name": "Rate Limiting",
+          "status": "completed",
+          "description": "Global baseline (600/min), auth-specific (login 5/min, register 3/hr, forgot 3/hr, 2FA 5/min), per-route stricter limits",
+          "files": ["pern-backend/middleware/rate-limiter.js", "pern-backend/middleware/auth-rate-limiter.js"]
+        },
+        {
+          "id": "SO-002",
+          "name": "Security Headers",
+          "status": "completed",
+          "description": "Helmet CSP, HSTS, X-Frame-Options: DENY, Permissions-Policy, nosniff, referrer policy, CORP/COOP, API no-store caching",
+          "files": ["pern-backend/server.js", "pern-backend/middleware/security-headers.js"]
+        },
+        {
+          "id": "SO-003",
+          "name": "Input Sanitization",
+          "status": "completed",
+          "description": "Prototype pollution prevention, query param validation, XSS protection, 1MB JSON body limit",
+          "files": ["pern-backend/middleware/sanitize.js", "pern-backend/middleware/query-validator.js"]
+        },
+        {
+          "id": "SO-004",
+          "name": "CSRF Protection",
+          "status": "completed",
+          "description": "Double-submit cookie, enabled when ENFORCE_CSRF=true, token endpoint /api/security/csrf-token",
+          "files": ["pern-backend/middleware/csrf.js"]
+        },
+        {
+          "id": "SO-005",
+          "name": "Brute Force Protection",
+          "status": "completed",
+          "description": "IP-based tracking, progressive delays, lockout after failures",
+          "files": ["pern-backend/middleware/brute-force.js"]
+        },
+        {
+          "id": "SO-006",
+          "name": "Device Authentication",
+          "status": "completed",
+          "description": "API key verification for MQTT/HTTP devices, ENFORCE_DEVICE_AUTH flag",
+          "files": ["pern-backend/middleware/device-auth.js"]
+        },
+        {
+          "id": "SO-007",
+          "name": "API Key Management",
+          "status": "completed",
+          "description": "Scoped keys (read/write/admin), expiration, rotation, usage tracking, public API gateway /public/v1",
+          "files": ["pern-backend/routes/api-keys.js", "pern-backend/routes/public.js"]
+        },
+        {
+          "id": "SO-008",
+          "name": "Kubernetes Deployment",
+          "status": "blocked",
+          "description": "No kubectl context, localhost:8080 refused, image push to registry unavailable, K8s secrets placeholders (REPLACE_ME)",
+          "files": ["k8s/**"]
+        },
+        {
+          "id": "SO-009",
+          "name": "OpenTelemetry Tracing",
+          "status": "completed",
+          "description": "OTEL_ENABLED flag, tracing library, request IDs, Pino HTTP logging with redaction",
+          "files": ["pern-backend/lib/tracing.js", "pern-backend/utils/pino-logger.js"]
+        },
+        {
+          "id": "SO-010",
+          "name": "Health Checks",
+          "status": "completed",
+          "description": "/health/live, /api/health, /api/research/health (now public), /metrics endpoint",
+          "files": ["pern-backend/routes/system.js"]
+        }
+      ]
+    },
+    "ai_features": {
+      "name": "AI Features",
+      "features": [
+        {
+          "id": "AI-001",
+          "name": "Chatbot",
+          "status": "in_progress",
+          "description": "OpenRouter integration, streaming responses, context awareness - OPENROUTER_API_KEY not set, shows offline",
+          "files": ["pern-backend/routes/chatbot.js", "pern-backend/.env"]
+        },
+        {
+          "id": "AI-002",
+          "name": "AI Tools",
+          "status": "in_progress",
+          "description": "Text analysis, summarization, classification - OPENROUTER_API_KEY not set",
+          "files": ["pern-backend/routes/ai-tools.js", "pern-backend/.env"]
+        },
+        {
+          "id": "AI-003",
+          "name": "Scientific Validation (Python)",
+          "status": "completed",
+          "description": "Forecast benchmarking, drift detection, SHAP explainability, sensor validation, bias metrics, outlier detection, uncertainty quantification - /v1/forecast, /v1/benchmark (GET) exist, /v1/benchmark/forecast missing",
+          "files": ["pern-ai/main.py", "pern-ai/services/*.py", "pern-backend/services/scientific-validation.js"]
+        },
+        {
+          "id": "AI-004",
+          "name": "AI References",
+          "status": "completed",
+          "description": "Curated citations per sensor type (PM2.5, CO2, NO2, O3, SO2, temperature, humidity, pressure, etc.) for anomaly evidence",
+          "files": ["pern-backend/services/ai-references.js"]
+        }
+      ]
+    },
+    "mobile_hardware": {
+      "name": "Mobile & Hardware",
+      "features": [
+        {
+          "id": "MH-001",
+          "name": "Mobile App",
+          "status": "blocked",
+          "description": "React Native/Expo structure exists but no npm scripts, unwired from backend",
+          "files": ["mobile-app/**"]
+        },
+        {
+          "id": "MH-002",
+          "name": "Physical Hardware Integration",
+          "status": "blocked",
+          "description": "No arduino-cli, no ESP32/Arduino devices connected, firmware OTA framework exists but untested",
+          "files": ["pern-backend/routes/firmware.js", "pern-backend/protocols/protocol-manager.js"]
+        },
+        {
+          "id": "MH-003",
+          "name": "Firmware OTA",
+          "status": "in_progress",
+          "description": "Version tracking, progress broadcast, config ack, rollback - untested without hardware",
+          "files": ["pern-backend/routes/firmware.js", "pern-backend/websocket/actuator-ws.js"]
+        }
+      ]
+    },
+    "testing_quality": {
+      "name": "Testing & Quality",
+      "features": [
+        {
+          "id": "TQ-001",
+          "name": "Frontend Tests",
+          "status": "completed",
+          "description": "228/228 passing (Vitest + React Testing Library)",
+          "files": ["pern-frontend/src/**/*.test.tsx"]
+        },
+        {
+          "id": "TQ-002",
+          "name": "Backend Tests",
+          "status": "completed",
+          "description": "608/608 passing (Jest)",
+          "files": ["pern-backend/**/*.test.js"]
+        },
+        {
+          "id": "TQ-003",
+          "name": "TypeScript Compilation",
+          "status": "completed",
+          "description": "0 errors",
+          "files": ["pern-frontend/tsconfig.json", "pern-backend/tsconfig.json"]
+        },
+        {
+          "id": "TQ-004",
+          "name": "Production Build",
+          "status": "completed",
+          "description": "Success (31s)",
+          "files": ["pern-frontend/package.json"]
+        },
+        {
+          "id": "TQ-005",
+          "name": "Test Coverage Gaps",
+          "status": "in_progress",
+          "description": "~30 routers/pages lack tests",
+          "files": []
+        },
+        {
+          "id": "TQ-006",
+          "name": "Security Audit",
+          "status": "blocked",
+          "description": "api-auth-gate bypass review pending",
+          "files": ["pern-backend/middleware/api-auth-gate.js"]
+        }
+      ]
+    }
+  },
+  "blocked_items": [
+    {
+      "id": "BLOCK-001",
+      "category": "ai_features",
+      "description": "OPENROUTER_API_KEY empty — AI features show offline",
+      "impact": "Chatbot, AI Tools non-functional"
+    },
+    {
+      "id": "BLOCK-002",
+      "category": "research_engine",
+      "description": "/api/research/* endpoints blocked by auth gate (401 empty body); added /api/research/health to PUBLIC_API_PATHS",
+      "impact": "Research engine testing blocked"
+    },
+    {
+      "id": "BLOCK-003",
+      "category": "research_engine",
+      "description": "executeExperiment calls non-existent Python endpoint /v1/benchmark/forecast",
+      "impact": "Experiment execution fails"
+    },
+    {
+      "id": "BLOCK-004",
+      "category": "research_engine",
+      "description": "Research workbench frontend not implemented",
+      "impact": "No UI for research features"
+    },
+    {
+      "id": "BLOCK-005",
+      "category": "environmental_monitoring",
+      "description": "Real provider API keys unset (OpenAQ, CAMS, WAQI, FIRMS unverified)",
+      "impact": "Multi-source ingestion non-functional"
+    },
+    {
+      "id": "BLOCK-006",
+      "category": "environmental_monitoring",
+      "description": "Virtual sensors not empirically validated against physical measurements",
+      "impact": "Virtual sensor research unverified"
+    },
+    {
+      "id": "BLOCK-007",
+      "category": "security_operations",
+      "description": "K8s cluster unavailable (kubectl no context, localhost:8080 refused) — deployment unverified",
+      "impact": "Production deployment untested"
+    },
+    {
+      "id": "BLOCK-008",
+      "category": "security_operations",
+      "description": "Image push to registry — no registry access",
+      "impact": "Cannot deploy to K8s"
+    },
+    {
+      "id": "BLOCK-009",
+      "category": "security_operations",
+      "description": "K8s secrets placeholders (REPLACE_ME)",
+      "impact": "Secrets not configured for deployment"
+    },
+    {
+      "id": "BLOCK-010",
+      "category": "mobile_hardware",
+      "description": "Physical hardware — no arduino-cli or devices",
+      "impact": "Firmware OTA, device protocols untested"
+    },
+    {
+      "id": "BLOCK-011",
+      "category": "mobile_hardware",
+      "description": "Mobile app unwired (no npm scripts)",
+      "impact": "Mobile app non-functional"
+    },
+    {
+      "id": "BLOCK-012",
+      "category": "environmental_monitoring",
+      "description": "Air/agriculture tracks use synthetic labels",
+      "impact": "ML training data not production-grade"
+    },
+    {
+      "id": "BLOCK-013",
+      "category": "testing_quality",
+      "description": "Test coverage gaps (~30 routers/pages)",
+      "impact": "Regression risk in untested areas"
+    },
+    {
+      "id": "BLOCK-014",
+      "category": "testing_quality",
+      "description": "Security audit (api-auth-gate bypass) pending",
+      "impact": "Auth bypass vulnerabilities possible"
+    },
+    {
+      "id": "BLOCK-015",
+      "category": "research_engine",
+      "description": "Benchmark 7d/30d intervals miscalibrated; raw NWP beats PERN blend",
+      "impact": "Forecast accuracy suboptimal"
+    },
+    {
+      "id": "BLOCK-016",
+      "category": "compliance_reporting",
+      "description": "Poster creation blocked (model cannot generate PDF/PowerPoint/images; no examples provided)",
+      "impact": "Cannot produce research posters"
+    },
+    {
+      "id": "BLOCK-017",
+      "category": "research_engine",
+      "description": "promoteModel evidence checks incomplete - fixed in this session",
+      "impact": "Model promotion lacked evidence validation"
+    }
+  ],
+  "next_actions": [
+    "Fix executeExperiment Python integration (add /v1/benchmark/forecast to pern-ai or adjust call)",
+    "Implement research workbench frontend (experiment dashboard, benchmark runner, model registry UI)",
+    "Set OPENROUTER_API_KEY to enable AI features",
+    "Configure real provider API keys (OpenAQ, CAMS, WAQI, FIRMS)",
+    "Set up K8s cluster and registry access for deployment validation",
+    "Connect physical hardware for firmware/OTA testing",
+    "Add npm scripts for mobile app",
+    "Run security audit on api-auth-gate",
+    "Calibrate benchmark intervals (7d/30d)",
+    "Validate virtual sensors against physical measurements",
+    "Replace synthetic labels with real data for air/agriculture tracks",
+    "Expand test coverage for ~30 untested routers/pages"
+  ]
+}

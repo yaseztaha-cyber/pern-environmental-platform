@@ -13,6 +13,7 @@ function _simulate(lat, lng) {
     (Math.abs(lat - 30) < 5 && Math.abs(lng - 31) < 3) ? 0.9 : 0.5
   ));
   return {
+    simulated: true,
     pm25: 15 + urbanFactor * 40,
     pm10: 25 + urbanFactor * 60,
     no2: 10 + urbanFactor * 30,
@@ -24,6 +25,7 @@ function _simulate(lat, lng) {
 
 function _normalize(raw) {
   return {
+    simulated: raw.simulated === true,
     pm25: raw.pm25 ?? null,
     pm10: raw.pm10 ?? null,
     no2: raw.no2 ?? null,
@@ -33,13 +35,28 @@ function _normalize(raw) {
   };
 }
 
+const PARAM_MAP = {
+  pm25: 'pm25', pm10: 'pm10', no2: 'no2', o3: 'o3', so2: 'so2', co: 'co',
+};
+
+function _measurement(value, units) {
+  const n = parseFloat(value);
+  if (!Number.isFinite(n)) return null;
+  // OpenAQ returns per-measurement units (µg/m³, ppb, ppm, …). When present
+  // they are declared so the normalizer can convert to canonical units; when
+  // absent the unit stays undeclared rather than guessed.
+  return { value: n, unit: units || null };
+}
+
 async function fetchLatest(params = ['pm25', 'pm10', 'no2', 'o3'], country) {
   if (!API_KEY) {
     logger.debug('[OpenAQ] No API key, using simulated data');
-    return _normalize(_simulate(30.0444, 31.2357));
+    // B6: simulate NEUTRAL values (no location given → no urban bias).
+    // Previously this fabricated Cairo-biased values regardless of `country`.
+    return _normalize(_simulate(NaN, NaN));
   }
   try {
-    const qs = new URLSearchParams({ limit: 1, sort: 'desc', parameter: params.join(',') });
+    const qs = new URLSearchParams({ limit: 100, sort: 'desc', parameter: params.join(',') });
     if (country) qs.set('country', country);
     const res = await fetch(`https://api.openaq.org/v3/latest?${qs}`, {
       headers: { 'X-API-Key': API_KEY },
@@ -49,15 +66,21 @@ async function fetchLatest(params = ['pm25', 'pm10', 'no2', 'o3'], country) {
     const body = await res.json();
     const results = body.results || [];
     if (results.length === 0) throw new Error('OpenAQ no results');
-    return _normalize({
-      pm25: results[0].value,
-      pm10: results[1]?.value ?? null,
-      no2: results[2]?.value ?? null,
-      o3: results[3]?.value ?? null,
-    });
+    // Results are individual measurements sorted newest-first. Select by the
+    // parameter each measurement actually carries — never by array position.
+    const out = {};
+    for (const r of results) {
+      const name = r?.parameter?.name || r?.parameter || r?.name;
+      const key = PARAM_MAP[name];
+      if (!key || out[key] !== undefined) continue;
+      const m = _measurement(r.value, r?.parameter?.units || r?.units);
+      if (m) out[key] = m;
+    }
+    if (Object.keys(out).length === 0) throw new Error('OpenAQ no matching measurements');
+    return out;
   } catch (err) {
     logger.warn('[OpenAQ] fetch failed, falling back to simulation', { error: err.message });
-    return _normalize(_simulate(30.0444, 31.2357));
+    return _normalize(_simulate(NaN, NaN));
   }
 }
 
@@ -75,9 +98,16 @@ async function fetchByLocation(lat, lng, radiusKm = 50) {
     if (!res.ok) throw new Error(`OpenAQ HTTP ${res.status}`);
     const body = await res.json();
     const loc = (body.results || [])[0];
-    return loc
-      ? { latitude: lat, longitude: lng, name: loc.name, ..._normalize({ pm25: loc.parameters?.find((p) => p.parameter === 'pm25')?.lastValue, pm10: loc.parameters?.find((p) => p.parameter === 'pm10')?.lastValue, no2: loc.parameters?.find((p) => p.parameter === 'no2')?.lastValue, o3: loc.parameters?.find((p) => p.parameter === 'o3')?.lastValue }) }
-      : { latitude: lat, longitude: lng, ..._normalize(_simulate(lat, lng)) };
+    if (!loc) return { latitude: lat, longitude: lng, ..._normalize(_simulate(lat, lng)) };
+    const out = { latitude: lat, longitude: lng, name: loc.name };
+    for (const p of loc.parameters || []) {
+      const name = p?.parameter?.name || p?.parameter || p?.name;
+      const key = PARAM_MAP[name];
+      if (!key || out[key] !== undefined) continue;
+      const m = _measurement(p.lastValue, p?.units || p?.parameter?.units);
+      if (m) out[key] = m;
+    }
+    return out;
   } catch (err) {
     logger.warn('[OpenAQ] fetchByLocation failed, falling back to simulation', { error: err.message });
     return { latitude: lat, longitude: lng, ..._normalize(_simulate(lat, lng)) };

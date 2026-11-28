@@ -40,7 +40,7 @@ const SENSORS: Record<string, SensorDetail> = {
   ph: { key: 'ph', label: 'pH', unit: '', range: '0–14' },
   tds: { key: 'tds', label: 'TDS', unit: 'ppm', range: '0–2000' },
   dO: { key: 'dO', label: 'Dissolved O₂', unit: 'mg/L', range: '0–14' },
-  mq: { key: 'mq', label: 'MQ Gas', unit: 'V', range: '0–5' },
+  mq: { key: 'mq', label: 'MQ Gas', unit: '', range: '0–5' },
   wT: { key: 'wT', label: 'Water Temp', unit: '°C', range: '0–50' },
   nh3: { key: 'nh3', label: 'NH₃', unit: 'ppm', range: '0–100' },
   sm: { key: 'sm', label: 'Soil Moisture', unit: '%', range: '0–100' },
@@ -57,8 +57,9 @@ function serialExample(id: string, topic: string, sensors: string[], baud?: numb
     `// ${topic}\n` +
     `// Serial: ${b} baud, 8N1  (Arduino Serial.begin(${b}))\n` +
     `void publish() {\n` +
-    `  String payload = "{\\"device\\": \\"${id}\\", \\"timestamp\\": " + millis() +\n` +
-    `    ", \\"sensors\\": { ${sample} } }";\n` +
+    `  // No timestamp here (no RTC/NTP). The server stamps receive time —\n` +
+    `  // sending uptime millis() would date readings to 1970.\n` +
+    `  String payload = "{\\"device\\": \\"${id}\\", \\"sensors\\": { ${sample} } }";\n` +
     `  mqttClient.publish("${topic}", payload.c_str());\n` +
     `}`
   );
@@ -74,13 +75,13 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
     link: 'USB Serial → bridge.js → MQTT broker',
     baudRates: [9600, 115200],
     defaultBaud: 115200,
-    sensors: ['pm25', 'tmp', 'hum', 'co2', 'mq'],
-    sensorDetails: details(['pm25', 'tmp', 'hum', 'co2', 'mq']),
+    sensors: ['mq135', 'dust_volt', 'tmp', 'hum'],
+    sensorDetails: details(['mq135', 'dust_volt', 'tmp', 'hum']),
     example: (id, baud) =>
       `// ========================================\n` +
       `// Arduino Uno + USB Serial → PC Bridge\n` +
       `// ========================================\n` +
-      `// HARDWARE: Arduino Uno, LM35 (A0), DHT11 (A1),\n` +
+      `// HARDWARE: Arduino Uno, LM35 (A0), analog humidity (A1),\n` +
       `//           MQ-135 (A2), GP2Y1010AU (A3)\n` +
       `// LIBRARIES: ArduinoJson (install via Library Manager)\n` +
       `// WIRING:\n` +
@@ -95,9 +96,9 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
       `unsigned long lastSend = 0;\n\n` +
       `// Sensor pins\n` +
       `const int PIN_TEMP = A0;  // LM35 temperature\n` +
-      `const int PIN_HUM  = A1;  // DHT11 humidity\n` +
-      `const int PIN_PM25 = A2;  // MQ-135 analog\n` +
-      `const int PIN_CO2  = A3;  // GP2Y1010AU dust\n\n` +
+      `const int PIN_HUM  = A1;  // analog humidity sensor (resistive)\n` +
+      `const int PIN_MQ   = A2;  // MQ-135 gas sensor (index only — NOT pm25)\n` +
+      `const int PIN_DUST = A3;  // GP2Y1010AU dust (raw voltage)\n\n` +
       `void setup() {\n` +
       `  Serial.begin(${baud || 115200});\n` +
       `  while (!Serial) { ; }\n` +
@@ -111,31 +112,32 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
       `}\n\n` +
       `int readHumidity() {\n` +
       `  int raw = analogRead(PIN_HUM);\n` +
-      `  return map(raw, 0, 1023, 20, 90); // approx\n` +
+      `  return map(raw, 0, 1023, 0, 100);\n` +
       `}\n\n` +
-      `int readPM25() {\n` +
-      `  int raw = analogRead(PIN_PM25);\n` +
-      `  return map(raw, 0, 1023, 0, 500); // µg/m³\n` +
+      `int readMQ135() {\n` +
+      `  int raw = analogRead(PIN_MQ);\n` +
+      `  return map(raw, 0, 1023, 0, 500); // uncalibrated index\n` +
       `}\n\n` +
-      `int readCO2() {\n` +
-      `  int raw = analogRead(PIN_CO2);\n` +
-      `  return 400 + map(raw, 0, 1023, 0, 1600); // ppm\n` +
+      `float readDustVoltage() {\n` +
+      `  int raw = analogRead(PIN_DUST);\n` +
+      `  return raw * (5.0 / 1023.0); // apply GP2Y1010AU curve for µg/m³\n` +
       `}\n\n` +
       `void loop() {\n` +
       `  if (millis() - lastSend < INTERVAL) return;\n` +
       `  lastSend = millis();\n\n` +
-      `  float tmp  = readTemperature();\n` +
-      `  int   hum  = readHumidity();\n` +
-      `  int   pm25 = readPM25();\n` +
-      `  int   co2  = readCO2();\n\n` +
+      `  float tmp   = readTemperature();\n` +
+      `  int   hum   = readHumidity();\n` +
+      `  int   mq135 = readMQ135();\n` +
+      `  float dust  = readDustVoltage();\n\n` +
       `  StaticJsonDocument<256> doc;\n` +
-      `  doc["device"]    = DEVICE_ID;\n` +
-      `  doc["timestamp"] = millis();\n` +
+      `  doc["device"] = DEVICE_ID;\n` +
+      `  // No timestamp from this board (no RTC). The server stamps receive\n` +
+      `  // time; sending uptime millis() would date readings to 1970.\n` +
       `  JsonObject s = doc.createNestedObject("sensors");\n` +
-      `  s["tmp"]  = round(tmp * 10.0) / 10.0;\n` +
-      `  s["hum"]  = hum;\n` +
-      `  s["pm25"] = pm25;\n` +
-      `  s["co2"]  = co2;\n\n` +
+      `  s["tmp"]       = round(tmp * 10.0) / 10.0;\n` +
+      `  s["hum"]       = hum;\n` +
+      `  s["mq135"]     = mq135;\n` +
+      `  s["dust_volt"] = round(dust * 100.0) / 100.0;\n\n` +
       `  serializeJson(doc, Serial);\n` +
       `  Serial.println();  // newline delimiter for bridge\n` +
       `}`,
@@ -149,8 +151,8 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
     link: 'Ethernet W5100/W5500 · LAN cable',
     baudRates: [9600, 115200],
     defaultBaud: 115200,
-    sensors: ['pm25', 'tmp', 'hum', 'co2', 'mq'],
-    sensorDetails: details(['pm25', 'tmp', 'hum', 'co2', 'mq']),
+    sensors: ['mq135', 'mq', 'tmp', 'hum', 'co2'],
+    sensorDetails: details(['mq135', 'mq', 'tmp', 'hum', 'co2']),
     example: (id, baud) =>
       `// Arduino Uno + Ethernet Shield (W5100/W5500)\n` +
       `// Libraries: PubSubClient, Ethernet (built-in)\n\n` +
@@ -183,8 +185,8 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
     link: 'SoftwareSerial → ESP-01 (AT commands)',
     baudRates: [9600, 115200],
     defaultBaud: 9600,
-    sensors: ['pm25', 'tmp', 'hum', 'co2'],
-    sensorDetails: details(['pm25', 'tmp', 'hum', 'co2']),
+    sensors: ['mq135', 'tmp', 'hum', 'co2'],
+    sensorDetails: details(['mq135', 'tmp', 'hum', 'co2']),
     example: (id, _baud) =>
       `// Arduino Uno + ESP-01 WiFi Module\n` +
       `// Wiring: ESP TX→Pin10, ESP RX→Pin11 (via divider!)\n` +
@@ -209,8 +211,8 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
     link: 'UART 115200 · Wi-Fi 2.4GHz',
     baudRates: [9600, 57600, 115200, 230400],
     defaultBaud: 115200,
-    sensors: ['pm25', 'co2', 'voc', 'tmp', 'hum', 'ph', 'tds', 'dO'],
-    sensorDetails: details(['pm25', 'co2', 'voc', 'tmp', 'hum', 'ph', 'tds', 'dO']),
+    sensors: ['mq135', 'co2', 'tmp', 'hum', 'ph', 'tds'],
+    sensorDetails: details(['mq135', 'co2', 'tmp', 'hum', 'ph', 'tds']),
     example: (id, baud) =>
       `// ========================================\n` +
       `// ESP32 WiFi MQTT — Air + Water Quality\n` +
@@ -292,22 +294,23 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
       `  mqtt.loop();\n\n` +
       `  if (millis() - lastSend < INTERVAL) return;\n` +
       `  lastSend = millis();\n\n` +
-      `  float tmp  = dht.readTemperature();\n` +
-      `  float hum  = dht.readHumidity();\n` +
-      `  int   pm25 = map(analogRead(MQ135_PIN), 0, 4095, 0, 500);\n` +
-      `  int   co2  = 400 + map(analogRead(CO2_PIN), 0, 4095, 0, 1600);\n` +
-      `  float ph   = readPH();\n` +
-      `  float tds  = readTDS();\n\n` +
+      `  float tmp   = dht.readTemperature();\n` +
+      `  float hum   = dht.readHumidity();\n` +
+      `  int   mq135 = map(analogRead(MQ135_PIN), 0, 4095, 0, 500); // uncalibrated index — NOT pm25\n` +
+      `  int   co2   = 400 + map(analogRead(CO2_PIN), 0, 4095, 0, 1600); // ESTIMATED ppm\n` +
+      `  float ph    = readPH();\n` +
+      `  float tds   = readTDS();\n\n` +
       `  StaticJsonDocument<384> doc;\n` +
-      `  doc["device"]    = DEVICE_ID;\n` +
-      `  doc["timestamp"] = millis();\n` +
+      `  doc["device"] = DEVICE_ID;\n` +
+      `  // No timestamp from this board (no RTC/NTP). The server stamps receive\n` +
+      `  // time; sending uptime millis() would date readings to 1970.\n` +
       `  JsonObject s = doc.createNestedObject("sensors");\n` +
-      `  s["tmp"]  = round(tmp * 10.0) / 10.0;\n` +
-      `  s["hum"]  = round(hum * 10.0) / 10.0;\n` +
-      `  s["pm25"] = pm25;\n` +
-      `  s["co2"]  = co2;\n` +
-      `  s["ph"]   = round(ph * 100.0) / 100.0;\n` +
-      `  s["tds"]  = round(tds);\n\n` +
+      `  s["tmp"]   = round(tmp * 10.0) / 10.0;\n` +
+      `  s["hum"]   = round(hum * 10.0) / 10.0;\n` +
+      `  s["mq135"] = mq135;\n` +
+      `  s["co2"]   = co2;\n` +
+      `  s["ph"]    = round(ph * 100.0) / 100.0;\n` +
+      `  s["tds"]   = round(tds);\n\n` +
       `  char buffer[384];\n` +
       `  serializeJson(doc, buffer);\n` +
       `  mqtt.publish(TOPIC, buffer);\n` +

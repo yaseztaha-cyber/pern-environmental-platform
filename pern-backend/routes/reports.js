@@ -10,6 +10,16 @@ const { requireRole } = require('../middleware/rbac');
 const limiter = rateLimiter(60000, 10);
 const { sendError } = require('../middleware/error-handler');
 
+/**
+ * @swagger
+ * /reports/available:
+ *   get:
+ *     tags: [Reports]
+ *     summary: List available report types
+ *     responses:
+ *       200:
+ *         description: Array of report types
+ */
 router.get('/available', (req, res) => {
   res.json([
     { id: 'daily', label: 'Daily Summary', desc: 'EHI + Key Metrics' },
@@ -21,9 +31,39 @@ router.get('/available', (req, res) => {
   ]);
 });
 
+/**
+ * @swagger
+ * /reports/generate:
+ *   post:
+ *     tags: [Reports]
+ *     summary: Generate a report
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [type]
+ *             properties:
+ *               type:
+ *                 type: string
+ *                 description: Report type (daily, water, air, risk, vulnerable, compliance)
+ *               device:
+ *                 type: string
+ *               dateRange:
+ *                 type: object
+ *                 properties:
+ *                   from:
+ *                     type: string
+ *                   to:
+ *                     type: string
+ *     responses:
+ *       200:
+ *         description: Generated report
+ */
 router.post('/generate', limiter, async (req, res) => {
   const { type, device, dateRange } = req.body;
-  if (!type) return res.status(400).json({ error: 'Report type required' });
+  if (!type) return sendError(res, Object.assign(new Error('Report type required'), { code: 'VALIDATION_ERROR' }), 400);
 
   try {
     const limit = 200;
