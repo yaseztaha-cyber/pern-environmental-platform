@@ -15,6 +15,7 @@ import {
 import { ShowcaseScene } from "../three/ShowcaseScene";
 import { Button } from "../ui/Button";
 import { GlassCard } from "../ui/GlassCard";
+import { LazyMount } from "../ui/LazyMount";
 import { SectionHeader } from "../ui/SectionHeader";
 import { SectionReveal } from "../ui/SectionReveal";
 import { useCountUp } from "../../hooks/useCountUp";
@@ -140,7 +141,9 @@ export function Showcase() {
       ref={sectionRef}
       className="relative overflow-hidden"
     >
-      <ShowcaseScene progressRef={progressRef} />
+      <LazyMount fallbackHeight={600}>
+        <ShowcaseScene progressRef={progressRef} />
+      </LazyMount>
       <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_center,transparent_0%,#020617_80%)]" />
 
       <div className="section-pad relative z-10">

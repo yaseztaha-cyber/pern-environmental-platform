@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Html, Sphere } from "@react-three/drei";
 import * as THREE from "three";
@@ -7,6 +7,7 @@ import { liveNetworkNodes } from "../../data/content";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useSceneGate } from "../../hooks/useSceneGate";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import { useWeakGpu } from "../../hooks/useWeakGpu";
 import { WarmFrame } from "./WarmFrame";
 
 const R = 1.9;
@@ -59,16 +60,20 @@ function NodeReadout({
   pm25,
   color,
   diff,
+  visible,
 }: {
   name: string;
   pm25: number;
   color: string;
   diff: number;
+  visible: boolean;
 }) {
   return (
     <div
+      data-globe-city={name}
       style={{
         width: 92,
+        display: visible ? undefined : "none",
         padding: "8px 11px 9px",
         borderRadius: 14,
         background:
@@ -237,6 +242,8 @@ function Globe({ dragEnabled }: { dragEnabled: boolean }) {
   const group = useRef<THREE.Group>(null);
   const drag = useRef({ down: false, x: 0, rotY: 0, target: 0 });
   const reducedMotion = usePrefersReducedMotion();
+  const [front, setFront] = useState(0);
+  const frontRef = useRef(0);
 
   const nodes = useMemo(
     () =>
@@ -282,6 +289,23 @@ function Globe({ dragEnabled }: { dragEnabled: boolean }) {
       0.24 + state.pointer.y * 0.06,
       0.04
     );
+
+    // Track the front-most node so exactly one city label shows at a time.
+    const rot = group.current.rotation.y;
+    let best = frontRef.current;
+    let bestZ = -Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      const z = Math.cos(Math.atan2(n.pos.x, n.pos.z) + rot);
+      if (z > bestZ) {
+        bestZ = z;
+        best = i;
+      }
+    }
+    if (best !== frontRef.current) {
+      frontRef.current = best;
+      setFront(best);
+    }
   });
 
   const glowTex = useMemo(makeGlowTexture, []);
@@ -368,9 +392,6 @@ function Globe({ dragEnabled }: { dragEnabled: boolean }) {
 
         {nodes.map((n, i) => {
           const color = bandColor[n.band];
-          const front = Math.sin(nodes[0].phase) === Math.sin(nodes[0].phase); // keep stable
-          const angle = Math.atan2(n.pos.x, n.pos.z) + (group.current?.rotation.y ?? 0);
-          const show = Math.cos(angle) > -0.25;
           return (
             <group key={n.name}>
               <mesh position={n.pos}>
@@ -392,20 +413,23 @@ function Globe({ dragEnabled }: { dragEnabled: boolean }) {
                   depthWrite={false}
                 />
               </sprite>
-              <Html
-                center
-                distanceFactor={9}
-                zIndexRange={[10, 0]}
-                style={{ pointerEvents: "none" }}
-                position={n.pos}
-              >
-                <NodeReadout
-                  name={n.name}
-                  pm25={n.pm25}
-                  color={color}
-                  diff={show ? 1 : 0.2}
-                />
-              </Html>
+              {i === front && (
+                <Html
+                  center
+                  distanceFactor={9}
+                  zIndexRange={[10, 0]}
+                  style={{ pointerEvents: "none" }}
+                  position={n.pos}
+                >
+                  <NodeReadout
+                    name={n.name}
+                    pm25={n.pm25}
+                    color={color}
+                    diff={1}
+                    visible
+                  />
+                </Html>
+              )}
             </group>
           );
         })}
@@ -468,6 +492,7 @@ export const LiveDataGlobe = memo(function LiveDataGlobe() {
   const ref = useDomRef<HTMLDivElement>(null);
   const { inView, warm } = useSceneGate(ref, "500px", 1400);
   const reducedMotion = usePrefersReducedMotion();
+  const weakGpu = useWeakGpu();
   const isMobile = useMediaQuery("(max-width: 767px)");
 
   return (
@@ -478,9 +503,9 @@ export const LiveDataGlobe = memo(function LiveDataGlobe() {
       {warm && (
         <Canvas
           frameloop={reducedMotion || !inView ? "never" : "always"}
-          dpr={[1, isMobile ? 1 : 1.25]}
+          dpr={weakGpu ? 1 : [1, isMobile ? 1 : 1.25]}
           camera={{ position: [0, 0.6, 5.6], fov: 42 }}
-          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          gl={{ antialias: !weakGpu, alpha: true, powerPreference: "high-performance" }}
         >
           <ambientLight intensity={0.45} />
           <directionalLight position={[4, 3, 2]} intensity={1.1} />

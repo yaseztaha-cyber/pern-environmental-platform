@@ -201,7 +201,6 @@ function SourceChips({ sources, tr }: { sources?: SourceReference[]; tr?: (k: st
 
 function computeLocalMaintenance(readings: Record<string, number>, tr: (key: string, fallback?: string, params?: Interpolation) => string): MaintenanceResult {
   const issues: MaintenanceResult['issues'] = [];
-  const failures: MaintenanceResult['predictedFailures'] = [];
   let normalCount = 0;
   let totalCount = 0;
   for (const [key, value] of Object.entries(readings)) {
@@ -217,9 +216,6 @@ function computeLocalMaintenance(readings: Record<string, number>, tr: (key: str
         issue: tr('ai.maint.issue', '{label} out of range ({value}{unit})', { label: t?.label || key.toUpperCase(), value, unit: t?.unit || '' }),
         urgency: level === 'critical' ? 'high' : 'medium',
       });
-      if (level === 'critical') {
-        failures.push({ component: key, probability: 0.7, timeframe: tr('ai.maint.timeframe.1to4Weeks', '1–4 weeks') });
-      }
     }
   }
   const score = totalCount > 0 ? Math.round((normalCount / totalCount) * 100) : 70;
@@ -232,7 +228,10 @@ function computeLocalMaintenance(readings: Record<string, number>, tr: (key: str
       : issues.length > 0
         ? [{ task: tr('ai.maint.task.inspect', 'Inspect flagged sensors'), dueIn: tr('ai.maint.due.2weeks', 'within 2 weeks'), priority: 'medium' }]
         : [],
-    predictedFailures: failures,
+    // C4/F-10: no failure model exists locally — never invent failure
+    // probabilities (the old fallback used a hardcoded 0.7). Out-of-range
+    // sensors already appear in `issues` + the recalibration schedule.
+    predictedFailures: [],
     recommendations: [],
   };
 }
@@ -416,7 +415,8 @@ export default function AI() {
 
   useEffect(() => {
     apiClient.get('/v3/compliance/trends').then((r: any) => {
-      if (Array.isArray(r)) setComplianceData(r);
+      // Per-country rows come from the summary's `by_country` aggregation.
+      if (r && Array.isArray(r.by_country)) setComplianceData(r.by_country);
     }).catch(() => {});
     checkAIStatus();
     fetchSensorHistory();
@@ -747,7 +747,7 @@ export default function AI() {
                   <HealthGauge value={briefing.healthScore} size={140} label={t('ai.briefing.health', 'Health')} unit="/ 100" />
                 )}
                 <div className="mt-1 text-[10px] text-[var(--text-tertiary)]">
-                  {t('ai.briefing.confidence', 'Confidence')} {(briefing.confidence?.overall ?? 0) * 100}% · {briefing.dataQuality?.readings ?? 0} {t('ai.briefing.readings', 'readings')}
+                  {t('ai.briefing.confidence', 'Confidence')} {briefing.confidence?.overall != null ? `${briefing.confidence.overall * 100}%` : '—'} · {briefing.dataQuality?.readings ?? 0} {t('ai.briefing.readings', 'readings')}
                   {briefing.cached && ` · ${t('ai.briefing.cached', 'cached')}`}
                 </div>
               </div>
@@ -844,8 +844,10 @@ export default function AI() {
                       {copilotResult.grounded ? t('ai.copilot.grounded', 'grounded in live data') : t('ai.copilot.notGrounded', 'no live data')}
                     </Pill>
                     {copilotResult.deterministic && <Pill tone="cyan">{t('ai.copilot.deterministic', 'deterministic (no LLM)')}</Pill>}
-                    {typeof copilotResult.confidence === 'number' && (
+                    {typeof copilotResult.confidence === 'number' ? (
                       <Pill tone="slate">{t('ai.copilot.confidence', 'confidence')} {(copilotResult.confidence * 100).toFixed(0)}%</Pill>
+                    ) : (
+                      <Pill tone="slate">{t('ai.copilot.confidence', 'confidence')} —</Pill>
                     )}
                     {copilotResult.tools && copilotResult.tools.length > 0 && (
                       <span className="text-[10px] text-[var(--text-tertiary)] flex items-center gap-1">

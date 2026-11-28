@@ -1,0 +1,22 @@
+# PERN Enterprise — non-secret runtime configuration.
+# Consumed by the backend Deployment via envFrom (see deployment.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pern-config
+  labels:
+    app: pern
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  # Production must enforce authentication; demo mode must stay off.
+  ENFORCE_AUTH: "true"
+  DEMO_MODE: "false"
+  # External dependencies (see k8s/README.md): broker + database are expected
+  # to be reachable at these hostnames.
+  MQTT_BROKER: "mqtt://mqtt-broker:1883"
+  PERN_AI_URL: "http://pern-ai-service:8000"
+  PERN_AI_TIMEOUT_MS: "4000"
+  # Public origin of the deployment (adjust to the real hostname).
+  ALLOWED_ORIGINS: "https://pern.example.com"
+  NTFY_TOPIC: "pern-platform-alerts-2026"

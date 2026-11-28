@@ -12,7 +12,8 @@ export const SENSOR_TYPES = {
   
   // Air Quality
   pm25: { name: 'PM2.5', unit: 'µg/m³', safeRange: [0, 35], icon: 'Wind' },
-  mq: { name: 'MQ135 Gas', unit: 'ppm', safeRange: [0, 1.0], icon: 'Flame' },
+  // MQ135 relative index (unitless, uncalibrated) — not a concentration.
+  mq: { name: 'MQ135 Gas', unit: '', safeRange: [0, 1.0], icon: 'Flame' },
   tmp: { name: 'Air Temp', unit: '°C', safeRange: [15, 35], icon: 'ThermometerSun' },
   hum: { name: 'Humidity', unit: '%', safeRange: [30, 70], icon: 'Droplet' },
   co2: { name: 'CO₂', unit: 'ppm', safeRange: [300, 1000], icon: 'Cloud' },

@@ -1,0 +1,20 @@
+# Local env must never bake into images (F-06/F-20 remediation).
+# Vite reads VITE_* at BUILD time, so production values must be provided
+# as build args / build-time env, never via a copied .env file.
+.env
+.env.local
+.env.*.local
+# Logs and local runtime state.
+*.log
+# Dependencies are installed inside the image, never copied.
+node_modules
+# Build output is produced inside the image.
+dist
+# Tests stay out of production images.
+src/__tests__
+src/stories
+.storybook
+# VCS and editor state.
+.git
+.gitignore
+.vscode

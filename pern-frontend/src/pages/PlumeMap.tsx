@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { PageHeader, Card, SectionTitle, Btn } from '../components/ui';
 import { useI18n } from '../lib/i18n';
+import { msToKmh } from '../lib/units';
 import { Navigation, AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface TrajectoryPoint {
@@ -89,8 +90,14 @@ export default function PlumeMap() {
     setLoading(true);
     try {
       const [wind, plumeEvents] = await Promise.all([
-        fetch(`/api/v3/wind/forecast?lat=30.5&lng=31.5`).then(r => r.json()),
-        fetch(`/api/v3/wind/plume-events`).then(r => r.json()),
+        fetch(`/api/v3/wind/forecast?lat=30.5&lng=31.5`).then(async r => {
+          const data = await r.json();
+          return data && data.hourly ? data : null;
+        }),
+        fetch(`/api/v3/wind/plume-events`).then(async r => {
+          const data = await r.json();
+          return Array.isArray(data) ? data : (data?.events || []);
+        }),
       ]);
       setWindData(wind || null);
       setEvents(plumeEvents || []);
@@ -158,10 +165,10 @@ export default function PlumeMap() {
             <SectionTitle>{t('plumeMap.windForecast', 'Wind Forecast')}</SectionTitle>
             {windData ? (
               <div className="mt-2 space-y-1 text-xs text-slate-400 max-h-48 overflow-y-auto">
-                {windData.hourly.slice(0, 12).map(h => (
+                {windData?.hourly?.slice(0, 12).map(h => (
                   <div key={h.hour} className="flex justify-between py-1 border-b border-white/5">
                     <span>+{h.hour}h</span>
-                    <span>{h.wind_speed} km/h</span>
+                    <span>{msToKmh(h.wind_speed).toFixed(1)} km/h</span>
                     <span>{h.wind_direction}°</span>
                     <span>{h.temperature}°C</span>
                   </div>

@@ -19,13 +19,25 @@ class ConversationMemory {
   async create(title, userId, orgId, model, id) {
     const convId = id || crypto.randomUUID();
     await db.createConversation(convId, title, userId, orgId, model);
-    this.inMemoryStore.set(convId, { title, history: [] });
+    this.inMemoryStore.set(convId, { title, history: [], userId, orgId });
     if (this.inMemoryStore.size > this.MAX_CONVERSATIONS) {
       const oldest = this.inMemoryStore.keys().next().value;
       this.inMemoryStore.delete(oldest);
     }
     logger.info('[ConvMem] Created conversation', { id: convId, title });
     return convId;
+  }
+
+  /**
+   * Owner lookup for authorization (memory first for offline mode, then DB).
+   * Returns { id, user_id, organization_id } or null.
+   */
+  async getConversation(conversationId) {
+    const mem = this.inMemoryStore.get(conversationId);
+    if (mem && mem.userId) {
+      return { id: conversationId, title: mem.title, user_id: mem.userId, organization_id: mem.orgId || 'default' };
+    }
+    return db.getConversation(conversationId);
   }
 
   /**

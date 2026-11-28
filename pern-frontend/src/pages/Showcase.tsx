@@ -4,7 +4,7 @@ import { motion, useMotionValue, useSpring, type Variants } from 'framer-motion'
 import {
   Cpu, Activity, Bell, Clock, Users, Rocket, Database,
   Wifi, BrainCircuit, LineChart, ArrowRight, Sparkles, Layers,
-  Workflow, Gauge, Boxes, Server, Globe2,
+  Workflow, Gauge, Server, Globe2,
   AlertTriangle, Zap, ChevronRight, BookOpen, Settings, Play,
   Mail, Phone, MessageCircle, ChevronDown, ExternalLink,
 } from 'lucide-react';
@@ -22,6 +22,8 @@ interface TeamPerson {
   gradient: string;
   email: string;
   phone: string;
+  photo?: string;
+  contribution?: number;
 }
 
 const SUPERVISOR: TeamPerson = {
@@ -35,10 +37,10 @@ const SUPERVISOR: TeamPerson = {
   phone: '+20 109 446 2861',
 };
 const TEAM: TeamPerson[] = [
-  { name: 'Ahmed Mohamed Mahmoud Ali', role: 'Team Member', focus: 'Backend & IoT', focusKey: 'showcase.teamFocus.backendIot', roleKey: 'showcase.role.teamMember', gradient: 'from-cyan-400 to-blue-600', email: 'AHMED.2825007@stemgharbiya.moe.edu.eg', phone: '+20 102 413 3170' },
-  { name: 'Mohamed Nour Eldeen Nazeer', role: 'Team Member', focus: 'Frontend & UI/UX', focusKey: 'showcase.teamFocus.frontendUiux', roleKey: 'showcase.role.teamMember', gradient: 'from-violet-400 to-indigo-600', email: 'Mohamed.1925039@stemgharbiya.moe.edu.eg', phone: '+20 114 235 6831' },
-  { name: 'Yaseen Taha Husseiny El Nasher', role: 'Admin', focus: 'Full-Stack & DevOps', focusKey: 'showcase.teamFocus.fullstackDevops', roleKey: 'showcase.role.admin', gradient: 'from-amber-400 to-orange-600', email: 'Yasen.1925048@stemgharbiya.moe.edu.eg', phone: '+20 109 233 2523' },
-  { name: 'Eyad Sherrif Abdallah El Bagory', role: 'Team Member', focus: 'Data Science & AI', focusKey: 'showcase.teamFocus.dataScienceAi', roleKey: 'showcase.role.teamMember', gradient: 'from-rose-400 to-pink-600', email: 'eyad.1725016@stemgharbiya.moe.edu.eg', phone: '+20 101 430 2722' },
+  { name: 'Ahmed Mohamed Mahmoud Ali', role: 'Team Member', focus: 'Backend & IoT', focusKey: 'showcase.teamFocus.backendIot', roleKey: 'showcase.role.teamMember', gradient: 'from-cyan-400 to-blue-600', email: 'AHMED.2825007@stemgharbiya.moe.edu.eg', phone: '+20 102 413 3170', photo: '/team/ahmed.jpeg', contribution: 25 },
+  { name: 'Mohamed Nour Eldeen Nazeer', role: 'Team Member', focus: 'Frontend & UI/UX', focusKey: 'showcase.teamFocus.frontendUiux', roleKey: 'showcase.role.teamMember', gradient: 'from-violet-400 to-indigo-600', email: 'Mohamed.1925039@stemgharbiya.moe.edu.eg', phone: '+20 114 235 6831', photo: '/team/mohamed.jpeg', contribution: 25 },
+  { name: 'Yaseen Taha Husseiny El Nasher', role: 'Admin', focus: 'Full-Stack & DevOps', focusKey: 'showcase.teamFocus.fullstackDevops', roleKey: 'showcase.role.admin', gradient: 'from-amber-400 to-orange-600', email: 'Yasen.1925048@stemgharbiya.moe.edu.eg', phone: '+20 109 233 2523', photo: '/team/yassin.jpeg', contribution: 25 },
+  { name: 'Eyad Sherrif Abdallah El Bagory', role: 'Team Member', focus: 'Data Science & AI', focusKey: 'showcase.teamFocus.dataScienceAi', roleKey: 'showcase.role.teamMember', gradient: 'from-rose-400 to-pink-600', email: 'eyad.1725016@stemgharbiya.moe.edu.eg', phone: '+20 101 430 2722', photo: '/team/eyad.jpeg', contribution: 25 },
 ];
 
 const waDigits = (phone: string) => phone.replace(/[^0-9]/g, '').replace(/^20/, '');
@@ -63,7 +65,6 @@ const getCapabilities = (t: T): Capability[] => [
   { icon: LineChart, label: t('showcase.capability.historicalTrends.label', 'Historical Trends'), desc: t('showcase.capability.historicalTrends.desc', 'Time-series storage, reports & data export'), route: '/reports', color: 'blue' },
   { icon: Rocket, label: t('showcase.capability.predictionEngine.label', 'Prediction Engine'), desc: t('showcase.capability.predictionEngine.desc', 'Forecast water & air quality indices'), route: '/predictions', color: 'rose' },
   { icon: Layers, label: t('showcase.capability.virtualSensors.label', 'Virtual Sensors'), desc: t('showcase.capability.virtualSensors.desc', 'Estimators that synthesize derived metrics'), route: '/virtual-sensors', color: 'teal' },
-  { icon: Boxes, label: t('showcase.capability.digitalTwin.label', 'Digital Twin'), desc: t('showcase.capability.digitalTwin.desc', 'Real-time device & signal graph visualization'), route: '/digital-twin', color: 'indigo' },
 ];
 
 const CAP_COLORS: Record<string, { tile: string; text: string; ring: string; glow: string; shadow: string }> = {
@@ -757,27 +758,26 @@ export default function ShowcasePage() {
       {/* ==================== TEAM ==================== */}
       <section id="team" className="section-anchor mb-8">
         <motion.div initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }} variants={stagger}>
-          <motion.div variants={fadeUp} className="flex items-end justify-between gap-4 mb-6">
-            <div>
-              <span className="kicker">{t('showcase.teamKicker', 'The team')}</span>
-              <h2 className="mt-2 text-2xl md:text-3xl font-bold tracking-tight">{t('showcase.teamTitle.prefix', 'Built by')} <span className="text-gradient">{t('showcase.stemGharbiya', 'STEM Gharbiya')}</span></h2>
-              <p className="mt-1.5 text-[12px] text-[var(--text-tertiary)]">{t('showcase.teamSubtitle', 'Grade 11 · Class of 2026 · 4 members + 1 supervisor')}</p>
-            </div>
-            <div className="hidden sm:flex items-center gap-2 text-[11px] text-[var(--text-tertiary)]">
-              <Users size={13} /> {t('showcase.teamCount', '5 people')}
-            </div>
+          <motion.div variants={fadeUp} className="mb-8 max-w-2xl">
+            <span className="kicker">{t('showcase.teamEyebrow', 'The people behind the project')}</span>
+            <h2 className="mt-3 text-2xl md:text-3xl font-bold tracking-tight">{t('showcase.teamTitle.prefix', 'Built by')} <span className="text-gradient">{t('showcase.stemGharbiya', 'STEM Gharbiya')}</span></h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">{t('showcase.teamStatement', 'Four builders, one platform — equal ownership from firmware to forecasting.')}</p>
+            <p className="mt-2 flex items-center gap-2 text-[12px] text-[var(--text-tertiary)]">
+              <Users size={13} aria-hidden="true" />
+              <span>{t('showcase.teamSubtitle', 'Grade 11 · Class of 2026 · 4 members + 1 supervisor')}</span>
+            </p>
           </motion.div>
 
           {/* Supervisor */}
-          <motion.div variants={fadeUp} className="mb-3">
+          <motion.div variants={fadeUp} className="mb-6">
             <Card hover={false} className="gradient-ring">
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className={`w-14 h-14 rounded-full bg-gradient-to-br ${SUPERVISOR.gradient} p-[2px] shrink-0`}>
+                <div className={`w-14 h-14 rounded-full bg-gradient-to-br ${SUPERVISOR.gradient} p-[2px] shrink-0`} aria-hidden="true">
                   <div className="w-full h-full rounded-full bg-[var(--bg-0)] flex items-center justify-center text-[var(--text-primary)] font-bold text-sm">
                     {SUPERVISOR.name.split(' ').slice(0, 2).map((n) => n[0]).join('')}
                   </div>
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-sm">{SUPERVISOR.name}</span>
                     <Pill tone="emerald">{t('showcase.role.supervisor', 'Supervisor')}</Pill>
@@ -785,16 +785,16 @@ export default function ShowcasePage() {
                   <div className="text-[11px] text-[var(--text-disabled)] mt-0.5">{t('showcase.supervisorFocus', 'Project Guidance & Quality')}</div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <a href={MAIL_LINK(SUPERVISOR.email)} className="contact-chip" title={SUPERVISOR.email}>
-                    <Mail size={13} className="text-emerald-400" />
+                  <a href={MAIL_LINK(SUPERVISOR.email)} className="contact-chip" title={SUPERVISOR.email} aria-label={t('showcase.contact.emailAria', 'Email {name}', { name: 'Manal Ramia' })}>
+                    <Mail size={13} className="text-emerald-400" aria-hidden="true" />
                     <span className="hidden md:inline">{t('showcase.contact.email', 'Email')}</span>
                   </a>
-                  <a href={WA_LINK(SUPERVISOR.phone)} target="_blank" rel="noreferrer" className="contact-chip" title={SUPERVISOR.phone}>
-                    <MessageCircle size={13} className="text-[#25d366]" />
+                  <a href={WA_LINK(SUPERVISOR.phone)} target="_blank" rel="noreferrer" className="contact-chip" title={SUPERVISOR.phone} aria-label={t('showcase.contact.whatsappAria', 'WhatsApp {name}', { name: 'Manal Ramia' })}>
+                    <MessageCircle size={13} className="text-[#25d366]" aria-hidden="true" />
                     <span className="hidden md:inline">{t('showcase.contact.whatsapp', 'WhatsApp')}</span>
                   </a>
-                  <a href={`tel:${SUPERVISOR.phone.replace(/[^+0-9]/g, '')}`} className="contact-chip" title={SUPERVISOR.phone}>
-                    <Phone size={13} className="text-cyan-400" />
+                  <a href={`tel:${SUPERVISOR.phone.replace(/[^+0-9]/g, '')}`} className="contact-chip" title={SUPERVISOR.phone} aria-label={t('showcase.contact.callAria', 'Call {name}', { name: 'Manal Ramia' })}>
+                    <Phone size={13} className="text-cyan-400" aria-hidden="true" />
                     <span className="hidden md:inline">{t('showcase.contact.call', 'Call')}</span>
                   </a>
                 </div>
@@ -803,34 +803,92 @@ export default function ShowcasePage() {
           </motion.div>
 
           {/* Members */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {TEAM.map((m) => (
-              <motion.div key={m.name} variants={fadeUp}>
-                <TiltCard className="h-full">
-                  <Card hover className="p-4 h-full flex flex-col">
-                    <div className={`w-11 h-11 rounded-full bg-gradient-to-br ${m.gradient} p-[2px] mb-3`}>
-                      <div className="w-full h-full rounded-full bg-[var(--bg-0)] flex items-center justify-center text-[var(--text-primary)] font-bold text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {TEAM.map((m, i) => {
+              const shortName = m.name.split(' ').slice(0, 2).join(' ');
+              const telHref = `tel:${m.phone.replace(/[^+0-9]/g, '')}`;
+              return (
+                <motion.article
+                  key={m.email}
+                  variants={fadeUp}
+                  className="team-card group flex h-full flex-col overflow-hidden"
+                  aria-label={m.name}
+                >
+                  <div className="team-photo relative overflow-hidden">
+                    {m.photo ? (
+                      <img
+                        src={m.photo}
+                        alt={t('showcase.teamPhotoAlt', 'Photo of {name}', { name: m.name })}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[3/4] w-full object-cover object-top"
+                      />
+                    ) : (
+                      <div className={`aspect-[3/4] w-full bg-gradient-to-br ${m.gradient} flex items-center justify-center text-4xl font-bold text-white/90`} aria-hidden="true">
                         {m.name.split(' ').slice(0, 2).map((n) => n[0]).join('')}
                       </div>
+                    )}
+                    <span className="absolute top-3 end-3 rounded-md bg-black/45 px-1.5 py-0.5 font-mono text-[11px] tracking-widest text-white/80 backdrop-blur-sm" aria-hidden="true">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--emerald)]">
+                      {t(m.focusKey, m.focus)}
                     </div>
-                    <div className="text-sm font-semibold leading-tight">{m.name.split(' ').slice(0, 2).join(' ')}</div>
-                    <div className="text-[10px] text-[var(--text-disabled)] mt-0.5 mb-2">{t(m.focusKey, m.focus)}</div>
-                    <div className="mb-3"><Pill tone={m.role === 'Admin' ? 'emerald' : 'slate'}>{t(m.roleKey, m.role)}</Pill></div>
-                    <div className="mt-auto flex items-center gap-1.5 flex-wrap">
-                      <a href={MAIL_LINK(m.email)} className="contact-chip" title={m.email} aria-label={t('showcase.contact.emailAria', 'Email {name}', { name: m.name.split(' ').slice(0, 2).join(' ') })}>
-                        <Mail size={12} className="text-emerald-400" />
-                      </a>
-                      <a href={WA_LINK(m.phone)} target="_blank" rel="noreferrer" className="contact-chip" title={`WhatsApp ${m.phone}`} aria-label={t('showcase.contact.whatsappAria', 'WhatsApp {name}', { name: m.name.split(' ').slice(0, 2).join(' ') })}>
-                        <MessageCircle size={12} className="text-[#25d366]" />
-                      </a>
-                      <a href={`tel:${m.phone.replace(/[^+0-9]/g, '')}`} className="contact-chip" title={m.phone} aria-label={t('showcase.contact.callAria', 'Call {name}', { name: m.name.split(' ').slice(0, 2).join(' ') })}>
-                        <Phone size={12} className="text-cyan-400" />
-                      </a>
+                    <h3 className="mt-1.5 text-balance text-lg font-bold leading-snug tracking-tight text-[var(--text-primary)]">
+                      {m.name}
+                    </h3>
+                    <div className="mt-1 text-[11px] text-[var(--text-disabled)]">{t(m.roleKey, m.role)}</div>
+                    {typeof m.contribution === 'number' && (
+                      <div className="mt-3">
+                        <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)]">
+                          <span>{t('showcase.teamContribution', 'Contribution')}</span>
+                          <span className="font-mono font-semibold text-[var(--text-secondary)]">{m.contribution}%</span>
+                        </div>
+                        <div className="team-meter mt-1.5" role="img" aria-label={`${m.contribution}%`}>
+                          <div className="team-meter-fill" style={{ width: `${m.contribution}%` }} />
+                        </div>
+                      </div>
+                    )}
+                    <div className="mt-auto pt-4">
+                      <div className="border-t border-white/[0.06] pt-3.5">
+                        <a
+                          href={MAIL_LINK(m.email)}
+                          title={m.email}
+                          className="team-email"
+                        >
+                          <Mail size={14} className="shrink-0 text-[var(--emerald)]" aria-hidden="true" />
+                          <span dir="ltr" className="min-w-0 flex-1 truncate">{m.email}</span>
+                        </a>
+                        <div className="mt-2.5 flex gap-2">
+                          <a
+                            href={WA_LINK(m.phone)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="contact-chip"
+                            title={`WhatsApp ${m.phone}`}
+                            aria-label={t('showcase.contact.whatsappAria', 'WhatsApp {name}', { name: shortName })}
+                          >
+                            <MessageCircle size={13} className="text-[#25d366]" aria-hidden="true" />
+                            <span>{t('showcase.contact.whatsapp', 'WhatsApp')}</span>
+                          </a>
+                          <a
+                            href={telHref}
+                            className="contact-chip"
+                            title={m.phone}
+                            aria-label={t('showcase.contact.callAria', 'Call {name}', { name: shortName })}
+                          >
+                            <Phone size={13} className="text-cyan-400" aria-hidden="true" />
+                            <span>{t('showcase.contact.call', 'Call')}</span>
+                          </a>
+                        </div>
+                      </div>
                     </div>
-                  </Card>
-                </TiltCard>
-              </motion.div>
-            ))}
+                  </div>
+                </motion.article>
+              );
+            })}
           </div>
         </motion.div>
       </section>
@@ -871,8 +929,8 @@ export default function ShowcasePage() {
         </div>
 
         <div className="relative flex items-center gap-4 text-[10px] text-[var(--text-disabled)] flex-wrap justify-center">
-          <span className="flex items-center gap-1"><Database size={10} className="text-emerald-400" /> PostgreSQL</span>
-          <span className="flex items-center gap-1"><Wifi size={10} className="text-cyan-400" /> MQTT</span>
+          <span className="flex items-center gap-1"><Database size={10} className="text-emerald-400" /> {t('showcase.footerTech.postgresql', 'PostgreSQL')}</span>
+          <span className="flex items-center gap-1"><Wifi size={10} className="text-cyan-400" /> {t('showcase.footerTech.mqtt', 'MQTT')}</span>
           <span className="flex items-center gap-1"><BrainCircuit size={10} className="text-violet-400" /> {t('showcase.footerTech.aiEngine', 'AI Engine')}</span>
           <span className="flex items-center gap-1"><Globe2 size={10} className="text-amber-400" /> {t('showcase.footerTech.openSource', 'Open Source')}</span>
         </div>

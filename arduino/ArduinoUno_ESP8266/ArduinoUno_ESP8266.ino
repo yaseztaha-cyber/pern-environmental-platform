@@ -144,21 +144,31 @@ void publishData() {
 
   float v = a0 * (5.0 / 1024.0);
   float tmp = v * 100.0;
-  int   hum = map(a1, 0, 1023, 0, 100);
-  int   pm25 = map(a2, 0, 1023, 0, 500);
-  int   co2 = 400 + map(a3, 0, 1023, 0, 1600);
+  int   hum   = map(a1, 0, 1023, 0, 100);
+  int   mq135 = map(a2, 0, 1023, 0, 500);      // MQ-135 index (uncalibrated; NOT pm25)
+  int   co2   = 400 + map(a3, 0, 1023, 0, 1600); // ESTIMATED 400-2000 ppm
 
-  StaticJsonDocument<256> doc;
-  doc["device"]    = DEVICE_ID;
-  doc["timestamp"] = millis();
+  StaticJsonDocument<512> doc;
+  doc["device"] = DEVICE_ID;
+  // No timestamp from this board (no RTC/NTP). The server stamps receive
+  // time; sending uptime millis() would date readings to 1970.
 
   JsonObject sensors = doc.createNestedObject("sensors");
-  sensors["tmp"]  = round(tmp * 10.0) / 10.0;
-  sensors["hum"]  = hum;
-  sensors["pm25"] = pm25;
-  sensors["co2"]  = co2;
+  sensors["tmp"]   = round(tmp * 10.0) / 10.0;
+  sensors["hum"]   = hum;
+  sensors["mq135"] = mq135;
+  sensors["co2"]   = co2;
 
-  char buf[256];
+  // Honest metadata: declared units + calibration status
+  JsonObject meta = doc.createNestedObject("meta");
+  meta["calibrated"] = false;
+  JsonObject units = meta.createNestedObject("units");
+  units["tmp"]   = "C";
+  units["hum"]   = "%";
+  units["mq135"] = "index";
+  units["co2"]   = "ppm";
+
+  char buf[512];
   serializeJson(doc, buf, sizeof(buf));
 
   String topic = "pern/sensors/" + String(DEVICE_ID) + "/data";

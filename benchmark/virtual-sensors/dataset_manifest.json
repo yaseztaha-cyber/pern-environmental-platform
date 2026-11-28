@@ -1,0 +1,43 @@
+{
+  "run_id": "vsbenchmark-2026-10-27-p1.0.0",
+  "protocol_version": "1.0.0",
+  "generated_utc": "2026-10-27T21:55:46.935Z",
+  "database": "PostgreSQL dev instance (credentials omitted; connecting via DATABASE_URL from pern-backend/.env)",
+  "retrieval_utc": "2026-10-27T21:55:46.935Z",
+  "sql_used": {
+    "counts": "SELECT 'sensor_readings' AS pool, COALESCE(provenance, 'unknown') AS provenance, COUNT(*)::int AS n\n    FROM sensor_readings GROUP BY 1, 2\n  UNION ALL\n  SELECT 'device_readings', COALESCE(provenance, 'unknown'), COUNT(*)::int\n    FROM device_readings GROUP BY 1, 2\n  UNION ALL\n  SELECT 'demo_readings', COALESCE(provenance, 'simulated'), COUNT(*)::int\n    FROM demo_readings GROUP BY 1, 2",
+    "window": "SELECT MIN(created_at) AS min_created, MAX(created_at) AS max_created,\n         COUNT(DISTINCT device_id)::int AS devices\n    FROM sensor_readings"
+  },
+  "provenance_policy": {
+    "eligible": [
+      "measured",
+      "external_observation",
+      "derived"
+    ],
+    "excluded_fabricated": [
+      "provenance='simulated' rows",
+      "demo_readings: ALL rows (F-05 isolated demo dataset)"
+    ],
+    "informational_only": [
+      "provenance='unknown' legacy rows — INVALID_PROVENANCE for validation claims, counted but never paired"
+    ]
+  },
+  "counts_by_pool_and_provenance": {
+    "sensor_readings": {
+      "unknown": 20
+    },
+    "device_readings": {
+      "unknown": 88,
+      "forecast": 2
+    },
+    "demo_readings": {
+      "simulated": 20
+    }
+  },
+  "measurement_window": {
+    "min_created": "Sat Oct 03 2026 10:28:38 GMT+0300 (Eastern European Summer Time)",
+    "max_created": "Sat Oct 03 2026 10:28:39 GMT+0300 (Eastern European Summer Time)",
+    "devices": 2
+  },
+  "raw_payload_dumped": false
+}

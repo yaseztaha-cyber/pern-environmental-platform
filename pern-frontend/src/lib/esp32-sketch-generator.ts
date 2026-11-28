@@ -27,8 +27,18 @@ export interface SketchConfig {
   serverUrl?: string;
 }
 
+// Default analog mapping for the ESP32 DevKit. Mirrors the hardware sketches
+// (ESP32_WiFi / AirWaterQuality): TDS on 35, dedicated PM sensor on 32.
+// NOTE: 'mq' means MQ-135 gas index and is NOT a PM2.5 concentration; 'pm25'
+// expects an actual particulate sensor on GPIO32.
 const PIN_MAP: Record<string, number> = {
-  tmp: 34, hum: 35, pm25: 32, co2: 36, ph: 33, tds: 39, sm: 14,
+  tmp: 34, hum: 35, mq: 32, pm25: 32, co2: 36, ph: 33, tds: 35, sm: 14,
+};
+
+// Unit declarations for the generated payload's meta block (canonical units).
+const UNIT_BY_KEY: Record<string, string> = {
+  tmp: 'C', hum: '%', mq: 'index', mq135: 'index', pm25: 'ug/m3',
+  co2: 'ppm', ph: 'pH', tds: 'ppm', sm: '%',
 };
 
 const RELAY_PINS: Record<string, number> = {
@@ -46,14 +56,16 @@ export function generateESP32Sketch(config: SketchConfig): string {
         return `  float tmp = (analogRead(PIN_TMP) / 4095.0 * 3.3) * 100.0;`;
       case 'hum':
         return `  float hum = analogRead(PIN_HUM) / 4095.0 * 100.0;`;
+      case 'mq':
+        return `  int mq = map(analogRead(PIN_MQ), 0, 4095, 0, 100); // uncalibrated MQ-135 index — NOT pm25`;
       case 'pm25':
-        return `  int pm25 = map(analogRead(PIN_PM25), 0, 4095, 0, 500);`;
+        return `  int pm25 = map(analogRead(PIN_PM25), 0, 4095, 0, 500); // adjust to your PM sensor's calibration curve`;
       case 'co2':
-        return `  float co2 = 400.0 + (analogRead(PIN_CO2) / 4095.0 * 1600.0);`;
+        return `  float co2 = 400.0 + (analogRead(PIN_CO2) / 4095.0 * 1600.0); // ESTIMATED ppm`;
       case 'ph':
-        return `  float voltage_ph = analogRead(PIN_PH) * (3.3 / 4095.0);\n  float ph = 7.0 + ((2.5 - voltage_ph) / 0.18);`;
+        return `  float voltage_ph = analogRead(PIN_PH) * (3.3 / 4095.0);\n  float ph = 7.0 + ((2.5 - voltage_ph) / 0.18); // NOT calibrated — use buffer solutions`;
       case 'tds':
-        return `  float voltage_tds = analogRead(PIN_TDS) * (3.3 / 4095.0);\n  float tds = (133.42*voltage_tds*voltage_tds*voltage_tds - 255.86*voltage_tds*voltage_tds + 857.39*voltage_tds);`;
+        return `  float voltage_tds = analogRead(PIN_TDS) * (3.3 / 4095.0);\n  float tds = (133.42*voltage_tds*voltage_tds*voltage_tds - 255.86*voltage_tds*voltage_tds + 857.39*voltage_tds) * 0.5; // DFRobot curve, EC→TDS factor, uncalibrated`;
       case 'sm':
         return `  int sm = map(analogRead(PIN_SM), 0, 4095, 0, 100);`;
       default:
@@ -64,6 +76,10 @@ export function generateESP32Sketch(config: SketchConfig): string {
   const sensorJson = config.sensors.map(s => {
     const cast = ['tmp', 'hum', 'co2', 'ph', 'tds'].includes(s) ? 'round(' + s + ' * 100.0) / 100.0' : s;
     return `  s["${s}"] = ${cast};`;
+  }).join('\n');
+
+  const sensorUnits = config.sensors.map(s => {
+    return `  mu["${s}"] = "${UNIT_BY_KEY[s] ?? 'unknown'}";`;
   }).join('\n');
 
   // Only numeric sensors are forwarded over HTTP (the backend rejects nulls).
@@ -141,19 +157,21 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 
   const httpFallback = hasFallback ? `
 // ===== HTTP fallback (when MQTT publish fails) =====
-void httpFallback(JsonObject ss) {
+void httpFallback(JsonObject ss, JsonObject meta) {
   HTTPClient http;
   http.setTimeout(4000);
   String url = String(SERVER_URL);
   if (!url.endsWith("/")) url += "/";
   url += "api/readings";
 
-  StaticJsonDocument<512> out;
+  StaticJsonDocument<768> out;
   out["device"]    = DEVICE_ID;
   out["timestamp"] = epochMillis();
   JsonObject dst = out.createNestedObject("sensors");
 ${httpSensors}
   if (dst.size() == 0) return;
+  // Forward the units/calibration declaration for honest server labeling.
+  if (!meta.isNull()) out["meta"] = meta;
 
   String body;
   serializeJson(out, body);
@@ -300,15 +318,22 @@ void loop() {
 ${sensorReads}
 
   // Build JSON
-  StaticJsonDocument<512> doc;
+  StaticJsonDocument<768> doc;
   doc["device"]    = DEVICE_ID;
   doc["timestamp"] = epochMillis();
 ${hasApiKey ? '  doc["apiKey"] = API_KEY;' : ''}
   JsonObject s = doc.createNestedObject("sensors");
 ${sensorJson}
 
+  // Honest metadata: declared units + calibration status (no lab calibration
+  // is performed by this sketch).
+  JsonObject meta = doc.createNestedObject("meta");
+  meta["calibrated"] = false;
+  JsonObject mu = meta.createNestedObject("units");
+${sensorUnits}
+
   // Publish
-  char buf[512];
+  char buf[768];
   serializeJson(doc, buf);
   String topic = "pern/sensors/" + String(DEVICE_ID) + "/data";
   if (mqtt.publish(topic.c_str(), buf)) {
@@ -316,7 +341,7 @@ ${sensorJson}
     Serial.printf("#%d [%s] published OK\\n", msgCount, DEVICE_ID);
   } else {
     Serial.println("[MQTT] Publish FAILED!");
-${hasFallback ? '    httpFallback(doc["sensors"]);' : ''}
+${hasFallback ? '    httpFallback(doc["sensors"], doc["meta"]);' : ''}
   }
 }
 `;

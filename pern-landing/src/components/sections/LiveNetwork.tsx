@@ -2,6 +2,7 @@ import { Activity, Radio } from "lucide-react";
 import { LiveDataGlobe } from "../three/LiveDataGlobe";
 import { liveNetworkNodes } from "../../data/content";
 import { GlassCard } from "../ui/GlassCard";
+import { LazyMount } from "../ui/LazyMount";
 import { SectionHeader } from "../ui/SectionHeader";
 import { SectionReveal } from "../ui/SectionReveal";
 
@@ -37,8 +38,8 @@ export function LiveNetwork() {
                   Live Data Network
                 </>
               }
-              title="Real-Time Sensor Mesh Across Egypt"
-              description="Every ESP32 station streams telemetry to the cloud over MQTT. The globe below shows live node positions, inter-node data arcs, and per-city PM2.5 readings — drag to explore, watch the data packets flow."
+              title="Sensor Network Across Egypt"
+              description="PERN connects ESP32 stations across Egypt's Nile Delta region. The globe below shows node positions and inter-node data arcs — drag to explore the network topology."
             />
 
             <div className="mb-8 flex flex-wrap gap-3">
@@ -106,7 +107,9 @@ export function LiveNetwork() {
 
           <SectionReveal delay={0.1}>
             <GlassCard glow className="overflow-hidden p-2">
-              <LiveDataGlobe />
+              <LazyMount fallbackHeight={480}>
+                <LiveDataGlobe />
+              </LazyMount>
             </GlassCard>
           </SectionReveal>
         </div>

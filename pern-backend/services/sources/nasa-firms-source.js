@@ -10,6 +10,7 @@ const API_KEY = process.env.NASA_FIRMS_API_KEY || '';
 
 function _simulate(lat, lng) {
   return {
+    simulated: true,
     latitude: lat,
     longitude: lng,
     frp: Math.round(Math.random() * 50 * 100) / 100,

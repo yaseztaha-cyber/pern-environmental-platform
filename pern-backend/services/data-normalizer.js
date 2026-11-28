@@ -14,26 +14,18 @@
  *   source_quality: number (0-1),
  * }
  */
-const UNITS = {
-  pm25: 'ug/m3',
-  pm10: 'ug/m3',
-  o3: 'ppb',
-  no2: 'ppb',
-  so2: 'ppb',
-  co: 'ppb',
-  ch4: 'ppb',
-  hcho: 'ppb',
-  aerosol_index: '',
-  aqi: '',
-  temperature: 'C',
-  humidity: '%',
-  pressure: 'hPa',
-  wind: 'kmh',
-  frp: 'MW',
-  brightness: 'K',
-  confidence: '',
-  co2: 'ppm',
-};
+const { toCanonical, ASSUMED_SOURCE_UNITS } = require('../lib/units');
+
+/**
+ * Historical label-only unit map. Superseded by lib/units.js; kept exported
+ * as ASSUMED_SOURCE_UNITS under its old name for backward compatibility.
+ */
+const UNITS = ASSUMED_SOURCE_UNITS;
+
+const SKIP_KEYS = new Set([
+  'latitude', 'longitude', 'timestamp', 'source_id', 'source_type',
+  'simulated', 'name', 'provenance', 'raw_response',
+]);
 
 function numeric(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -41,12 +33,33 @@ function numeric(value) {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
 }
 
+/**
+ * Normalize a parameters object against the canonical unit contract.
+ * Accepts bare numbers or `{ value, unit?, quality? }` objects (adapters use
+ * the object form to declare provider units). Values are converted to
+ * canonical units when a validated conversion exists; otherwise the declared
+ * unit travels with the value untouched.
+ */
 function normalize(params) {
   const out = {};
-  for (const [key, value] of Object.entries(params || {})) {
-    if (['latitude', 'longitude', 'timestamp', 'source_id', 'source_type'].includes(key)) continue;
+  for (const [key, raw] of Object.entries(params || {})) {
+    if (SKIP_KEYS.has(key)) continue;
+    let value = raw;
+    let declaredUnit = null;
+    let quality;
+    if (raw !== null && typeof raw === 'object') {
+      value = raw.value;
+      declaredUnit = raw.unit ?? null;
+      quality = raw.quality;
+    }
     const n = numeric(value);
-    if (n !== null) out[key] = { value: n, unit: UNITS[key] || '' };
+    if (n === null) continue;
+    const c = toCanonical(key, n, declaredUnit);
+    const entry = { value: Math.round(c.value * 100) / 100, unit: c.unit };
+    if (c.unit_source === 'assumed') entry.unit_source = 'assumed';
+    if (c.source_unit && c.source_unit !== c.unit) entry.source_unit = c.source_unit;
+    if (quality !== undefined && quality !== null) entry.quality = quality;
+    out[key] = entry;
   }
   return out;
 }
@@ -65,6 +78,7 @@ function normalizeReading(input) {
     parameters: normalize(parameters),
     raw_response: raw_response || {},
     source_quality: Math.max(0, Math.min(1, source_quality || 0.5)),
+    provenance: 'external_observation',
   };
 }
 
@@ -80,6 +94,7 @@ function toDBRow(reading, virtualSensorId) {
     parameters: reading.parameters,
     rawResponse: reading.raw_response,
     dataQuality: reading.source_quality,
+    provenance: reading.provenance || 'external_observation',
   };
 }
 

@@ -5,6 +5,7 @@ import { AlertTriangle, Wind } from "lucide-react";
 import { GlassOrbScene } from "../three/GlassOrbScene";
 import { problemLabels } from "../../data/content";
 import { GlassCard } from "../ui/GlassCard";
+import { LazyMount } from "../ui/LazyMount";
 import { SectionHeader } from "../ui/SectionHeader";
 import { SectionReveal } from "../ui/SectionReveal";
 import { prefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
@@ -106,7 +107,9 @@ export function Problem() {
 
         <div className="relative h-[360px] sm:h-[440px]">
           <div className="absolute inset-0 rounded-[1.5rem] bg-gradient-to-b from-teal-500/5 to-transparent" />
-          <GlassOrbScene progress={progress.current} progressRef={progress} />
+          <LazyMount fallbackHeight={400} className="h-full">
+            <GlassOrbScene progress={progress.current} progressRef={progress} />
+          </LazyMount>
           <div className="pointer-events-none absolute left-4 top-4">
             <span className="glass rounded-full px-3 py-1 text-xs text-emerald-300">
               Pristine

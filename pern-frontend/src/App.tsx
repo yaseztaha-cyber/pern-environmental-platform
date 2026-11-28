@@ -21,7 +21,7 @@ import { PernLogo } from './components/PernLogo';
 import MobileBottomNav from './components/MobileBottomNav';
 const SignalFlow = lazy(() => import('./components/SignalFlow'));
 import {
-  LayoutDashboard, Gauge, Cpu, Cable, BrainCircuit, LineChart,
+  LayoutDashboard, Gauge, Sprout, Cpu, Cable, BrainCircuit, LineChart,
   BarChart3, MessageSquareCode, BellRing, Workflow, Wand2, Sliders, Activity, Wifi,
   Navigation, FileSpreadsheet, ShieldCheck,
   UserCheck, Layers, CheckCheck, GitCompare, Wrench, BookOpenCheck,
@@ -32,6 +32,7 @@ import {
 // Lazy-loaded pages
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SensorsPage = lazy(() => import('./pages/Sensors'));
+const AgriculturePage = lazy(() => import('./pages/Agriculture'));
 const DevicesPage = lazy(() => import('./pages/Devices'));
 const DeviceDetail = lazy(() => import('./pages/DeviceDetail'));
 const AlertsPage = lazy(() => import('./pages/Alerts'));
@@ -109,6 +110,7 @@ const navSections: NavSection[] = [
     title: 'Monitoring',
     items: [
       { path: '/sensors', label: 'Live Sensors', icon: Gauge },
+      { path: '/agriculture', label: 'Agriculture', icon: Sprout },
       { path: '/devices', label: 'Devices', icon: Cpu },
       { path: '/device-hub', label: 'Device Hub', icon: Cable },
       { path: '/monitor-hub', label: 'Monitor Hub', icon: Activity },
@@ -591,6 +593,7 @@ function AppContent() {
                     <Routes>
                       <Route path="/" element={<Dashboard />} />
                       <Route path="/sensors" element={<SensorsPage />} />
+                      <Route path="/agriculture" element={<AgriculturePage />} />
                       <Route path="/devices" element={<DevicesPage />} />
                       <Route path="/devices/:deviceId" element={<DeviceDetail />} />
                       <Route path="/alerts" element={<AlertsPage />} />

@@ -1,9 +1,11 @@
 import { useState, useEffect, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useSearchParams, Link } from 'react-router';
 import { apiClient } from '../lib/api-client';
 import { PageHeader, Pill, Card, Btn, ProgressRing } from '../components/ui';
 import { Cpu, Search, Wifi, Clock, CircleSlash, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { ErrorState } from '../components/ErrorState';
 
 const statusMeta: Record<string, { tone: 'emerald' | 'amber' | 'rose'; icon: ReactNode; label: string }> = {
   online: { tone: 'emerald', icon: <Wifi size={13} />, label: 'online' },
@@ -22,16 +24,39 @@ interface Device {
 
 export default function DevicesPage() {
   const { t } = useI18n();
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'online' | 'warning' | 'offline'>('all');
+  const [fetchError, setFetchError] = useState(false);
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [filter, setFilter] = useState<'all' | 'online' | 'warning' | 'offline'>(() => {
+    const f = searchParams.get('status');
+    return f === 'online' || f === 'warning' || f === 'offline' ? f : 'all';
+  });
   const [showCreate, setShowCreate] = useState(false);
   const [newDevice, setNewDevice] = useState({ id: '', name: '', type: 'Generic' });
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  const updateParams = (nextSearch: string, nextFilter: string) => {
+    const params = new URLSearchParams(searchParams);
+    if (nextSearch) params.set('q', nextSearch); else params.delete('q');
+    if (nextFilter !== 'all') params.set('status', nextFilter); else params.delete('status');
+    setSearchParams(params, { replace: true });
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    updateParams(value, filter);
+  };
+
+  const handleFilterChange = (value: 'all' | 'online' | 'warning' | 'offline') => {
+    setFilter(value);
+    updateParams(search, value);
+  };
 
   const loadDevices = () => {
     setLoading(true);
+    setFetchError(false);
     apiClient.getDevices().then(raw => {
       const mapped = (Array.isArray(raw) ? raw : []).map((r: any) => ({
         id: r.id,
@@ -42,7 +67,7 @@ export default function DevicesPage() {
         metadata: r.metadata,
       }));
       setDevices(mapped);
-    }).catch(() => setDevices([])).finally(() => setLoading(false));
+    }).catch(err => { console.warn('[Devices] fetch error:', err); setDevices([]); setFetchError(true); }).finally(() => setLoading(false));
   };
 
   useEffect(() => { loadDevices(); }, []);
@@ -67,11 +92,10 @@ export default function DevicesPage() {
     }
   };
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (!confirm(t('devices.deleteConfirm', 'Delete device {id}?', { id }))) return;
+  const handleDelete = async (id: string) => {
     try {
       await apiClient.deleteDevice(id);
+      setPendingDeleteId(null);
       loadDevices();
     } catch (err) {
       console.error('Failed to delete device:', err);
@@ -105,7 +129,7 @@ export default function DevicesPage() {
       />
 
       {/* Fleet Summary */}
-      <div className="grid grid-cols-3 gap-3 mb-8 grid-entrance">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 grid-entrance">
         <div className="rounded-[var(--radius-md)] p-4 bg-[var(--emerald-dim)] border-l-[3px] border-l-[var(--emerald)]">
           <div className="section-label">{t('devices.fleetUptime', 'Fleet Uptime')}</div>
           <div className="flex items-center gap-3 mt-2">
@@ -130,18 +154,18 @@ export default function DevicesPage() {
           <div className="font-semibold mb-3">{t('devices.registerNewDevice', 'Register New Device')}</div>
           <div className="flex gap-3 items-end">
             <div className="flex-1">
-              <label className="block text-[10px] text-[var(--text-disabled)] uppercase mb-1">{t('devices.deviceIdLabel', 'Device ID *')}</label>
-              <input value={newDevice.id} onChange={e => setNewDevice({ ...newDevice, id: e.target.value })}
+              <label htmlFor="device-create-id" className="block text-[10px] text-[var(--text-disabled)] uppercase mb-1">{t('devices.deviceIdLabel', 'Device ID *')}</label>
+              <input id="device-create-id" name="deviceId" value={newDevice.id} onChange={e => setNewDevice({ ...newDevice, id: e.target.value })}
                 placeholder="esp32-room-001" className="w-full px-3 py-2 rounded-[var(--radius-sm)] text-sm" />
             </div>
             <div className="flex-1">
-              <label className="block text-[10px] text-[var(--text-disabled)] uppercase mb-1">{t('devices.nameLabel', 'Name')}</label>
-              <input value={newDevice.name} onChange={e => setNewDevice({ ...newDevice, name: e.target.value })}
+              <label htmlFor="device-create-name" className="block text-[10px] text-[var(--text-disabled)] uppercase mb-1">{t('devices.nameLabel', 'Name')}</label>
+              <input id="device-create-name" name="deviceName" value={newDevice.name} onChange={e => setNewDevice({ ...newDevice, name: e.target.value })}
                 placeholder={t('devices.namePlaceholder', 'Living Room Sensor')} className="w-full px-3 py-2 rounded-[var(--radius-sm)] text-sm" />
             </div>
             <div className="flex-1">
-              <label className="block text-[10px] text-[var(--text-disabled)] uppercase mb-1">{t('devices.typeLabel', 'Type')}</label>
-              <select value={newDevice.type} onChange={e => setNewDevice({ ...newDevice, type: e.target.value })}
+              <label htmlFor="device-create-type" className="block text-[10px] text-[var(--text-disabled)] uppercase mb-1">{t('devices.typeLabel', 'Type')}</label>
+              <select id="device-create-type" name="deviceType" value={newDevice.type} onChange={e => setNewDevice({ ...newDevice, type: e.target.value })}
                 className="w-full px-3 py-2 rounded-[var(--radius-sm)] text-sm">
                 <option>Generic</option><option>ESP32</option><option>NodeMCU</option><option>RPi</option><option>Arduino</option>
               </select>
@@ -153,11 +177,12 @@ export default function DevicesPage() {
 
       <div className="flex gap-3 mb-6">
         <div className="flex-1 relative">
-          <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-disabled)]" />
-          <input type="text" placeholder={t('devices.searchPlaceholder', 'Search devices…')} value={search} onChange={e => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-2.5 rounded-[var(--radius-sm)] text-sm" />
+          <Search size={16} aria-hidden="true" className="absolute left-4 rtl:left-auto rtl:right-4 top-1/2 -translate-y-1/2 text-[var(--text-disabled)]" />
+          <input type="text" placeholder={t('devices.searchPlaceholder', 'Search devices…')} value={search} onChange={e => handleSearchChange(e.target.value)}
+            aria-label={t('devices.searchPlaceholder', 'Search devices…')}
+            className="w-full pl-11 rtl:pl-4 rtl:pr-11 pr-4 py-2.5 rounded-[var(--radius-sm)] text-sm" />
         </div>
-        <select value={filter} onChange={e => setFilter(e.target.value as any)}
+        <select value={filter} onChange={e => handleFilterChange(e.target.value as any)} aria-label={t('devices.filterAll', 'All Status')}
           className="px-4 py-2.5 rounded-[var(--radius-sm)] text-sm">
           <option value="all">{t('devices.filterAll', 'All Status')}</option>
           <option value="online">{t('devices.status.online', 'Online')}</option>
@@ -168,6 +193,8 @@ export default function DevicesPage() {
 
       {loading ? (
         <Card className="text-center py-16 text-[var(--text-disabled)]">{t('devices.loading', 'Loading devices...')}</Card>
+      ) : fetchError ? (
+        <Card><ErrorState onRetry={loadDevices} /></Card>
       ) : devices.length === 0 ? (
         <Card className="text-center py-16">
           <div className="text-[var(--text-secondary)] text-lg font-medium mb-1">{t('devices.noDevicesTitle', 'No devices registered')}</div>
@@ -178,12 +205,12 @@ export default function DevicesPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 grid-entrance">
           {filteredDevices.map((d) => (
-            <div key={d.id} onClick={() => navigate(`/devices/${d.id}`)}
+            <Link key={d.id} to={`/devices/${d.id}`}
               className="card hover:border-[var(--emerald-glow)] cursor-pointer transition-colors group">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-[var(--radius-sm)] bg-[var(--emerald-dim)] text-[var(--emerald)] flex items-center justify-center">
-                    <Cpu size={20} />
+                    <Cpu size={20} aria-hidden="true" />
                   </div>
                   <div>
                     <div className="font-semibold">{d.name}</div>
@@ -194,9 +221,10 @@ export default function DevicesPage() {
                   <Pill tone={statusMeta[d.status]?.tone || 'slate'}>
                     {statusMeta[d.status]?.icon} {t('devices.status.' + (statusMeta[d.status]?.label || d.status), statusMeta[d.status]?.label || d.status)}
                   </Pill>
-                  <button onClick={(e) => handleDelete(e, d.id)}
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-500/20 text-red-400 transition-opacity">
-                    <Trash2 size={14} />
+                  <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPendingDeleteId(d.id); }}
+                    aria-label={t('devices.deleteAria', 'Delete device {id}', { id: d.id })}
+                    className="md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-red-500/20 text-red-400 transition-opacity">
+                    <Trash2 size={14} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -204,10 +232,18 @@ export default function DevicesPage() {
                 <span className="px-2.5 py-1 rounded-lg bg-[var(--surface)]">{t('devices.idLabel', 'ID: {id}', { id: d.id })}</span>
                 <span>{t('devices.lastSeen', 'Last seen: {time}', { time: timeSince(d.last_seen) })}</span>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        title={t('confirm.deleteTitle', 'Delete this item?')}
+        message={pendingDeleteId ? t('devices.deleteConfirm', 'Delete device {id}?', { id: pendingDeleteId }) : undefined}
+        confirmLabel={t('confirm.delete', 'Delete')}
+        onConfirm={() => pendingDeleteId && handleDelete(pendingDeleteId)}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   );
 }

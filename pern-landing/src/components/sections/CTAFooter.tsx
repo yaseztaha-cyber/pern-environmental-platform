@@ -3,6 +3,7 @@ import { FileText, Mail, MessageCircle, Building2, ArrowRight } from "lucide-rea
 import { ParticleField } from "../three/ParticleField";
 import { Button } from "../ui/Button";
 import { SectionReveal } from "../ui/SectionReveal";
+import { LazyMount } from "../ui/LazyMount";
 import { PilotModal } from "../ui/PilotModal";
 import { contactEmail, contactPhone, waLink } from "../../data/content";
 import { usePlatformAvailable, platformHref } from "../../utils/platform";
@@ -39,7 +40,9 @@ export function CTAFooter() {
       id="cta"
       className="relative flex min-h-[90vh] items-center overflow-hidden py-24"
     >
-      <ParticleField denser />
+      <LazyMount fallbackHeight={600}>
+        <ParticleField denser />
+      </LazyMount>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-pern-bg via-transparent to-pern-bg" />
       <PilotModal open={pilotOpen} onClose={() => setPilotOpen(false)} />
 

@@ -28,10 +28,19 @@ function ComplianceWindBrief({ noRealData }: { noRealData: boolean }) {
   const navigate = useNavigate();
   useEffect(() => {
     apiClient.get('/v3/compliance/stats').then((r: any) => {
-      if (r) setCompliance({ countries: r.countries ?? 0, frameworks: r.frameworks ?? 0, overallPct: r.overallPct ?? r.averageCompliance ?? 0 });
+      if (r) setCompliance({
+        countries: r.unique_countries ?? r.countries ?? 0,
+        frameworks: r.frameworks ?? 0,
+        overallPct: r.overall_pct ?? r.overallPct ?? r.averageCompliance ?? 0
+      });
     }).catch(() => {});
     apiClient.get('/v3/wind/forecast').then((r: any) => {
-      if (Array.isArray(r) && r.length > 0) setWind({ speed: r[0].speed, direction: r[0].direction, gust: r[0].gust });
+      if (r && r.source === 'open-meteo' && Array.isArray(r.hourly) && r.hourly.length > 0) {
+        const h = r.hourly[0];
+        setWind({ speed: Number(h.wind_speed), direction: Number(h.wind_direction) || 0, gust: Number(h.wind_gust) || 0 });
+      } else if (Array.isArray(r) && r.length > 0) {
+        setWind({ speed: r[0].speed, direction: r[0].direction, gust: r[0].gust });
+      }
     }).catch(() => {});
   }, []);
   if (noRealData) return null;
@@ -172,10 +181,19 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [isSwitchingMode, setIsSwitchingMode] = useState(false);
   const [backendHealth, setBackendHealth] = useState<{ status: string; uptime: number; mqtt: boolean; db: string } | null>(null);
+  const [backendHealthFailed, setBackendHealthFailed] = useState(false);
   const { t } = useI18n();
 
   useEffect(() => {
-    apiClient.getHealth().then((h: any) => setBackendHealth({ status: h.status, uptime: h.uptime, mqtt: h.mqtt, db: h.db })).catch(() => {});
+    apiClient.getHealth().then((h: any) => {
+      if (h && typeof h.db === 'string' && h.db.length > 0) {
+        setBackendHealth({ status: h.status, uptime: h.uptime, mqtt: h.mqtt, db: h.db });
+        setBackendHealthFailed(false);
+      } else {
+        setBackendHealth(null);
+        setBackendHealthFailed(true);
+      }
+    }).catch(() => { setBackendHealth(null); setBackendHealthFailed(true); });
   }, []);
 
   const noRealData = isLive && !hasRealData;
@@ -328,32 +346,38 @@ export default function Dashboard() {
       </div>
 
       {/* Live Physical Sensors — 3 cols mobile, 5 cols md, 7 cols lg */}
-      {backendHealth && (
+      {(backendHealth || backendHealthFailed) && (
         <Card hover={false} className="mb-4 md:mb-6">
           <div className="flex items-center gap-2 mb-3">
             <Server size={14} className="text-[var(--text-tertiary)]" />
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">System Health</span>
           </div>
-          <div className="flex flex-wrap gap-4 text-xs">
-            <span className="flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${backendHealth.status === 'ok' ? 'bg-[var(--emerald)]' : 'bg-[var(--rose)]'}`} />
-              Backend <span className="text-[var(--text-disabled)]">v2.7.0</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${mqttConnected ? 'bg-[var(--emerald)]' : 'bg-[var(--amber)]'}`} />
-              MQTT {mqttConnected ? 'Connected' : 'Disconnected'}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${backendHealth.db.startsWith('ok') ? 'bg-[var(--emerald)]' : 'bg-[var(--amber)]'}`} />
-              Database {backendHealth.db}
-            </span>
-            <span className="text-[var(--text-disabled)]">
-              Uptime {Math.floor(backendHealth.uptime / 60)}m
-            </span>
-            <span className="text-[var(--text-disabled)]">
-              {Object.keys(data.physical).length} active sensors
-            </span>
-          </div>
+          {backendHealth ? (
+            <div className="flex flex-wrap gap-4 text-xs">
+              <span className="flex items-center gap-1.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${backendHealth.status === 'ok' ? 'bg-[var(--emerald)]' : 'bg-[var(--rose)]'}`} />
+                Backend <span className="text-[var(--text-disabled)]">v2.7.0</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${mqttConnected ? 'bg-[var(--emerald)]' : 'bg-[var(--amber)]'}`} />
+                MQTT {mqttConnected ? 'Connected' : 'Disconnected'}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${backendHealth.db.startsWith('ok') ? 'bg-[var(--emerald)]' : 'bg-[var(--amber)]'}`} />
+                Database {backendHealth.db}
+              </span>
+              <span className="text-[var(--text-disabled)]">
+                Uptime {Math.floor(backendHealth.uptime / 60)}m
+              </span>
+              <span className="text-[var(--text-disabled)]">
+                {Object.keys(data.physical).length} active sensors
+              </span>
+            </div>
+          ) : (
+            <div className="text-xs text-[var(--amber)]">
+              System health unavailable — the backend did not return a valid health response. Other panels are unaffected.
+            </div>
+          )}
         </Card>
       )}
 

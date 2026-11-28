@@ -5,6 +5,7 @@ import { useRef as useDomRef } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useSceneGate } from "../../hooks/useSceneGate";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import { useWeakGpu } from "../../hooks/useWeakGpu";
 import { WarmFrame } from "./WarmFrame";
 
 const MAX_LINES = 120;
@@ -161,7 +162,8 @@ export const ParticleField = memo(function ParticleField({
   const { inView, warm } = useSceneGate(ref, "400px", 2800);
   const isMobile = useMediaQuery("(max-width: 767px)");
   const reducedMotion = usePrefersReducedMotion();
-  const count = isMobile ? 250 : denser ? 1400 : 900;
+  const weakGpu = useWeakGpu();
+  const count = weakGpu ? 300 : isMobile ? 250 : denser ? 1400 : 900;
   const linesRef = useRef<THREE.BufferGeometry | null>(null);
 
   return (
@@ -169,7 +171,7 @@ export const ParticleField = memo(function ParticleField({
       {warm && (
         <Canvas
           frameloop={reducedMotion || !inView ? "never" : "always"}
-          dpr={[1, 1.1]}
+          dpr={weakGpu ? 1 : [1, 1.1]}
           camera={{ position: [0, 0, 6], fov: 50 }}
           gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
         >

@@ -1,0 +1,33 @@
+{
+  "description": "Cross-runtime parity vectors (E3.2). Values are derived from the canonical definitions, not copied from a runtime. Backend locks EHI category bands via pern-backend/lib/ehi-category.js; frontend locks EHI category bands via pern-frontend/src/lib/scientific-ehi.ts and EPA PM2.5 AQI via pern-frontend/src/lib/epa-standards.ts (PM2.5 breakpoints per the EPA 2024 final rule, 89 FR 16202, effective 2024-05-06; aqiPm25 values computed with the official piecewise interpolation formula rounded to integers, > 325.4 caps at 500). Locked by pern-backend/__tests__/ehi-aqi-parity.test.js and pern-frontend/src/__tests__/ehi-aqi-parity.test.ts.",
+  "ehiCategory": [
+    { "score": 100, "category": "Excellent" },
+    { "score": 80, "category": "Excellent" },
+    { "score": 79, "category": "Good" },
+    { "score": 60, "category": "Good" },
+    { "score": 59, "category": "Moderate" },
+    { "score": 40, "category": "Moderate" },
+    { "score": 39, "category": "Poor" },
+    { "score": 20, "category": "Poor" },
+    { "score": 19, "category": "Critical" },
+    { "score": 0, "category": "Critical" }
+  ],
+  "aqiPm25": [
+    { "pm25": 0, "aqi": 0 },
+    { "pm25": 9, "aqi": 50 },
+    { "pm25": 9.1, "aqi": 51 },
+    { "pm25": 12, "aqi": 56 },
+    { "pm25": 35.4, "aqi": 100 },
+    { "pm25": 35.5, "aqi": 101 },
+    { "pm25": 55.4, "aqi": 150 },
+    { "pm25": 55.5, "aqi": 151 },
+    { "pm25": 125.4, "aqi": 200 },
+    { "pm25": 125.5, "aqi": 201 },
+    { "pm25": 225.4, "aqi": 300 },
+    { "pm25": 225.5, "aqi": 301 },
+    { "pm25": 325.4, "aqi": 500 },
+    { "pm25": 325.5, "aqi": 500 },
+    { "pm25": 500.4, "aqi": 500 },
+    { "pm25": 600, "aqi": 500 }
+  ]
+}

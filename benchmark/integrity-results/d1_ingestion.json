@@ -1,0 +1,135 @@
+{
+  "track": "D1-ingestion-integrity",
+  "backend_src": [
+    "pern-backend/lib/units.js",
+    "pern-backend/services/data-normalizer.js"
+  ],
+  "data_sources": {
+    "ghcnh": "benchmark/bench-data/cache/ghcnh_EGI0000HECP_2026.psv (real fetched rows)",
+    "power": "benchmark/bench-data/cache/power_truth_daily.csv (real fetched rows)",
+    "nwp": "benchmark/bench-data/cache/nwp_prevruns_daily.csv (real archived ECMWF IFS)"
+  },
+  "checks": [
+    {
+      "name": "D1.0 real ghcnh sample rows available (date=idx2, temperature=idx11, quality=idx13)",
+      "pass": true,
+      "detail": "1024/3508 valid hourly rows across ghcnh_EGI0000HECP_2026.psv; note: hecp publishes ~06-22 UTC only, no UTC-midnight rows exist"
+    },
+    {
+      "name": "D1.1 ghcnh declared-unit temperature preserved verbatim (2026-01-01T06:00:00)",
+      "pass": true,
+      "detail": "raw=13.0 -> value=13 unit=C"
+    },
+    {
+      "name": "D1.2 ghcnh timestamp preserved as ISO instant (2026-01-01T06:00:00)",
+      "pass": true,
+      "detail": "in=2026-01-01T06:00Z out=2026-01-01T06:00:00.000Z"
+    },
+    {
+      "name": "D1.3 ghcnh provenance stamped external_observation (2026-01-01T06:00:00)",
+      "pass": true,
+      "detail": "provenance=external_observation"
+    },
+    {
+      "name": "D1.4 ghcnh raw_response round-tripped verbatim (2026-01-01T06:00:00)",
+      "pass": true,
+      "detail": "raw.DATE=2026-01-01T06:00:00"
+    },
+    {
+      "name": "D1.1 ghcnh declared-unit temperature preserved verbatim (2026-01-01T07:00:00)",
+      "pass": true,
+      "detail": "raw=15.0 -> value=15 unit=C"
+    },
+    {
+      "name": "D1.2 ghcnh timestamp preserved as ISO instant (2026-01-01T07:00:00)",
+      "pass": true,
+      "detail": "in=2026-01-01T07:00Z out=2026-01-01T07:00:00.000Z"
+    },
+    {
+      "name": "D1.3 ghcnh provenance stamped external_observation (2026-01-01T07:00:00)",
+      "pass": true,
+      "detail": "provenance=external_observation"
+    },
+    {
+      "name": "D1.4 ghcnh raw_response round-tripped verbatim (2026-01-01T07:00:00)",
+      "pass": true,
+      "detail": "raw.DATE=2026-01-01T07:00:00"
+    },
+    {
+      "name": "D1.1 ghcnh declared-unit temperature preserved verbatim (2026-01-01T08:00:00)",
+      "pass": true,
+      "detail": "raw=16.0 -> value=16 unit=C"
+    },
+    {
+      "name": "D1.2 ghcnh timestamp preserved as ISO instant (2026-01-01T08:00:00)",
+      "pass": true,
+      "detail": "in=2026-01-01T08:00Z out=2026-01-01T08:00:00.000Z"
+    },
+    {
+      "name": "D1.3 ghcnh provenance stamped external_observation (2026-01-01T08:00:00)",
+      "pass": true,
+      "detail": "provenance=external_observation"
+    },
+    {
+      "name": "D1.4 ghcnh raw_response round-tripped verbatim (2026-01-01T08:00:00)",
+      "pass": true,
+      "detail": "raw.DATE=2026-01-01T08:00:00"
+    },
+    {
+      "name": "D1.5 ghcnh db-row source fields preserved",
+      "pass": true,
+      "detail": "sourceType=ghcnh sourceId=EGI0000HECP"
+    },
+    {
+      "name": "D1.6 power bare temperature -> assumed canonical C, value unchanged",
+      "pass": true,
+      "detail": "t2m=11.26 -> value=11.26 unit=C source=assumed"
+    },
+    {
+      "name": "D1.7 power temperature instant preserved",
+      "pass": true,
+      "detail": "date=2022-01-01 out=2022-01-01T00:00:00.000Z"
+    },
+    {
+      "name": "D1.8 alias key tmp kept verbatim (keys are never renamed) with canonical unit C",
+      "pass": true,
+      "detail": "{\"tmp\":{\"value\":21.5,\"unit\":\"C\"}}"
+    },
+    {
+      "name": "D1.9 SKIP-keys (lat/lng/timestamp/source_id) never enter parameters",
+      "pass": true,
+      "detail": "{\"temperature\":{\"value\":25,\"unit\":\"C\",\"unit_source\":\"assumed\"}}"
+    },
+    {
+      "name": "D1.10 declared Fahrenheit travels UNCONVERTED (no silent F->C guess)",
+      "pass": true,
+      "detail": "value=86 unit=F source=declared"
+    },
+    {
+      "name": "D1.11 unrecognized unit kept verbatim, never matched to a known unit",
+      "pass": true,
+      "detail": "unit=furlongs per fortnight"
+    },
+    {
+      "name": "D1.12 validated wind conversion exact (10 km/h = m/s)",
+      "pass": true,
+      "detail": "10 km/h -> 2.777778 m/s (target 2.777778)"
+    },
+    {
+      "name": "D1.13 validated gas conversion at 25C molar volume",
+      "pass": true,
+      "detail": "100 ug/m3 no2 -> 53.1458 ppb (target 53.1458)"
+    },
+    {
+      "name": "D1.14 archived-NWP gap day drops missing horizons (absence, never zero-fill)",
+      "pass": true,
+      "detail": "date=2024-02-03 t=11.22 (2dp of 11.2167) nwp_h1=undefined nwp_h7=undefined"
+    },
+    {
+      "name": "D1.15 absent horizons do not fabricate keys",
+      "pass": true,
+      "detail": "keys=temperature"
+    }
+  ],
+  "passed": true
+}

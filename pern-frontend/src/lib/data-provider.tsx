@@ -7,6 +7,7 @@ import { getCurrentContext, type AppContext } from './app-context';
 import { addEHIReading } from './historical-data';
 import { useDevice } from './device-context';
 import { apiClient } from './api-client';
+import { useAuth } from './auth-context';
 import { processBatch, resetPipeline } from './sensor-pipeline';
 
 interface PhysicalReading {
@@ -77,6 +78,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const currentContextRef = useRef(currentContext);
   currentContextRef.current = currentContext;
   const { selectedDevice, clearDevices } = useDevice();
+  const { isAuthenticated } = useAuth();
 
   // In Live Mode: start with NO data. Real sensor readings populate this.
   const [physical, setPhysical] = useState<PhysicalReading>({});
@@ -100,8 +102,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   // Hydrate from backend on mount — loads the latest sensor readings so
   // every page starts with real data instead of empty/seed values.
+  // Gated on auth: under ENFORCE_AUTH the pre-login app shell must not fire
+  // authenticated requests, and a fresh login must re-run the hydration.
   const hydratedRef = useRef(false);
   useEffect(() => {
+    if (!isAuthenticated) {
+      hydratedRef.current = false;
+      return;
+    }
     if (hydratedRef.current || isLive) return;
     hydratedRef.current = true;
 
@@ -128,7 +136,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (import.meta.env.DEV) console.warn('[DataProvider] Backend hydration failed:', e);
       }
     })();
-  }, [isLive, selectedDevice?.id]);
+  }, [isLive, selectedDevice?.id, isAuthenticated]);
 
   // Compute virtual sensors + Advanced EHI whenever physical readings change (debounced)
   useEffect(() => {
@@ -184,6 +192,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       // Register listeners only after a successful connection
       unsubscribe = mqttClient.onSensorData((sensorData: SensorData) => {
+        // In Live Mode simulator output must never be displayed as live real
+        // data — synthetic payloads declare provenance 'simulated' and are
+        // dropped (Simulation Mode keeps its own seeding path).
+        if (sensorData.provenance === 'simulated') return;
         // When a specific device is selected, only ingest that device's stream
         if (selectedDeviceRef.current && sensorData.device !== selectedDeviceRef.current.id) return;
         setLiveDevice(sensorData.device);

@@ -18,6 +18,7 @@ function simulate(lat, lng) {
     (Math.abs(lat - 30) < 5 && Math.abs(lng - 31) < 3) ? 0.9 : 0.5
   ));
   return {
+    simulated: true,
     pm25: 12 + urbanFactor * 30,
     pm10: 20 + urbanFactor * 50,
     no2: 15 + urbanFactor * 30,
@@ -59,7 +60,10 @@ async function fetchSatelliteData(lat, lng) {
       };
       for (const [apiKey, shortKey] of Object.entries(map)) {
         const val = hourly[apiKey]?.[idx];
-        if (typeof val === 'number' && Number.isFinite(val)) out[shortKey] = val;
+        if (typeof val !== 'number' || !Number.isFinite(val)) continue;
+        // The Open-Meteo air-quality endpoint reports pollutant fields as
+        // mass concentrations in µg/m³; the AOD index is unitless.
+        out[shortKey] = shortKey === 'aerosol_index' ? val : { value: val, unit: 'ug/m3' };
       }
       return out;
     } finally {

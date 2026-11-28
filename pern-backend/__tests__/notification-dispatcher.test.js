@@ -1,23 +1,32 @@
+const express = require('express');
 const dispatcher = require('../services/notification-dispatcher');
+// Import the router at module scope: it initialises DB/Redis clients, which
+// can take >10s in a cold test env. Hooks should only start the server.
+const notificationsRouter = require('../routes/notifications');
 
 describe('Notification Center API Routes', () => {
   let server;
   let baseUrl;
 
   beforeAll(async () => {
-    const express = require('express');
-    const notificationsRouter = require('../routes/notifications');
     const app = express();
     app.use(express.json());
+    app.use((req, res, next) => { req.user = { sub: 'admin-1', role: 'admin' }; next(); });
     app.use('/api/notifications', notificationsRouter);
     server = app.listen(0);
-    await new Promise((resolve) => server.once('listening', resolve));
+    if (!server.listening) {
+      await new Promise((resolve, reject) => {
+        server.once('listening', resolve);
+        server.once('error', reject);
+      });
+    }
     baseUrl = `http://127.0.0.1:${server.address().port}`;
   });
 
   afterAll(async () => {
-    server.close();
-    await new Promise((resolve) => server.once('close', resolve));
+    if (!server) return;
+    if (!server.listening) return;
+    await new Promise((resolve) => server.close(resolve));
   });
 
   it('GET /status reports channels and client count', async () => {

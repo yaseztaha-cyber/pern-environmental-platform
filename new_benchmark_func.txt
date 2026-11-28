@@ -1,0 +1,156 @@
+async function runBenchmark(orgId, userId, benchmark) {
+  const id = generateId('bench');
+  const { datasetFingerprint, targetVariable, baselines, candidates, splitPolicy, observations } = benchmark;
+
+  const startTime = Date.now();
+  const results = {
+    benchmark_id: id,
+    dataset_fingerprint: datasetFingerprint,
+    target_variable: targetVariable,
+    split_policy: splitPolicy || 'chronological',
+    baselines: {},
+    candidates: {},
+    comparison: {},
+    started_at: new Date().toISOString(),
+    status: 'running'
+  };
+
+  if (!datasetFingerprint) {
+    results.status = 'DATASET_NOT_FOUND';
+    results.error = 'Dataset fingerprint is required';
+    results.completed_at = new Date().toISOString();
+    return results;
+  }
+
+  if (!targetVariable) {
+    results.status = 'NOT_EVALUABLE';
+    results.error = 'Target variable is required';
+    results.completed_at = new Date().toISOString();
+    return results;
+  }
+
+  if (!Array.isArray(observations) || observations.length < 10) {
+    results.status = 'NOT_EVALUABLE';
+    results.error = 'Insufficient observations for benchmark (need >= 10)';
+    results.completed_at = new Date().toISOString();
+    results.total_execution_time_ms = Date.now() - startTime;
+    return results;
+  }
+
+  const values = observations.map(o => o.value !== undefined ? o.value : o[targetVariable]).filter(v => v !== null && v !== undefined && !isNaN(v));
+  if (values.length < 10) {
+    results.status = 'NOT_EVALUABLE';
+    results.error = 'Insufficient valid target values';
+    results.completed_at = new Date().toISOString();
+    results.total_execution_time_ms = Date.now() - startTime;
+    return results;
+  }
+
+  const splitIdx = Math.floor(values.length * 0.8);
+  const trainValues = values.slice(0, splitIdx);
+  const testValues = values.slice(splitIdx);
+
+  if (testValues.length < 2) {
+    results.status = 'NOT_EVALUABLE';
+    results.error = 'Insufficient test samples after split';
+    results.completed_at = new Date().toISOString();
+    results.total_execution_time_ms = Date.now() - startTime;
+    return results;
+  }
+
+  const persistPreds = testValues.map((_, i) => i > 0 ? testValues[i-1] : trainValues[trainValues.length-1]);
+  const persistActuals = testValues;
+  const persistErrors = persistPreds.map((p, i) => Math.abs(p - persistActuals[i]));
+  const persistMae = persistErrors.reduce((s, e) => s + e, 0) / persistErrors.length;
+  const persistRmse = Math.sqrt(persistPreds.reduce((s, p, i) => s + (p - persistActuals[i])**2, 0) / persistPreds.length);
+
+  const trainMean = trainValues.reduce((s, v) => s + v, 0) / trainValues.length;
+  const climPreds = testValues.map(() => trainMean);
+  const climErrors = climPreds.map((p, i) => Math.abs(p - testValues[i]));
+  const climMae = climErrors.reduce((s, e) => s + e, 0) / climErrors.length;
+  const climRmse = Math.sqrt(climPreds.reduce((s, p, i) => s + (p - testValues[i])**2, 0) / climPreds.length);
+
+  for (const baseline of (baselines || ['persistence', 'climatology'])) {
+    if (baseline === 'persistence') {
+      results.baselines[baseline] = {
+        mae: Math.round(persistMae * 10000) / 10000,
+        rmse: Math.round(persistRmse * 10000) / 10000,
+        r2: null,
+        n_train: trainValues.length,
+        n_test: testValues.length,
+        execution_time_ms: Date.now() - startTime
+      };
+    } else if (baseline === 'climatology') {
+      results.baselines[baseline] = {
+        mae: Math.round(climMae * 10000) / 10000,
+        rmse: Math.round(climRmse * 10000) / 10000,
+        r2: null,
+        n_train: trainValues.length,
+        n_test: testValues.length,
+        execution_time_ms: Date.now() - startTime
+      };
+    } else {
+      results.baselines[baseline] = {
+        status: 'NOT_IMPLEMENTED',
+        message: 'Baseline method not yet implemented'
+      };
+    }
+  }
+
+  for (const candidate of (candidates || [])) {
+    results.candidates[candidate] = {
+      status: 'NOT_IMPLEMENTED',
+      message: 'Candidate method requires ML pipeline integration'
+    };
+  }
+
+  const allMethods = {};
+  for (const [name, data] of Object.entries(results.baselines)) {
+    if (data.mae !== undefined) allMethods[name] = data;
+  }
+  for (const [name, data] of Object.entries(results.candidates)) {
+    if (data.mae !== undefined) allMethods[name] = data;
+  }
+
+  let bestMethod = null, bestMae = Infinity;
+  for (const [name, data] of Object.entries(allMethods)) {
+    if (data.mae < bestMae) { bestMae = data.mae; bestMethod = name; }
+  }
+
+  results.comparison = {
+    best_method: bestMethod,
+    best_mae: bestMae !== Infinity ? bestMae : null,
+    total_methods: Object.keys(allMethods).length,
+    baseline_count: Object.keys(results.baselines).length,
+    candidate_count: Object.keys(results.candidates).length
+  };
+
+  results.split_info = {
+    train_size: trainValues.length,
+    test_size: testValues.length,
+    split_ratio: 0.8
+  };
+
+  results.status = Object.keys(allMethods).length > 0 ? 'completed' : 'NOT_EVALUABLE';
+  results.completed_at = new Date().toISOString();
+  results.total_execution_time_ms = Date.now() - startTime;
+
+  try {
+    await createExperiment(orgId, userId, {
+      title: 'Benchmark: ' + targetVariable,
+      researchQuestion: 'Compare methods for ' + targetVariable,
+      taskType: 'benchmark',
+      targetVariable,
+      datasetVersion: datasetFingerprint,
+      datasetHash: datasetFingerprint,
+      candidateModels: candidates,
+      baselines: baselines,
+      validationProtocol: splitPolicy || 'chronological'
+    });
+  } catch (e) {
+    // Non-fatal
+  }
+
+  return results;
+}
+

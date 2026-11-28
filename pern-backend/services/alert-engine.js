@@ -74,6 +74,11 @@ class AlertEngine {
   }
 
   async evaluateAlertRules(sensorData) {
+    // Simulator output must not page anyone — evaluation is a complete no-op
+    // for readings the provenance contract (F-05/F-08) labels 'simulated'
+    // (see lib/provenance.js).
+    if (sensorData && sensorData.provenance === 'simulated') return;
+
     if (rules.length === 0 && Date.now() - this._lastEmptyLoad > 60000) {
       this._lastEmptyLoad = Date.now();
       await this.loadRules();

@@ -1,25 +1,70 @@
 services:
   frontend:
-    build: ./pern-frontend
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        - VITE_PROXY_TARGET=${VITE_PROXY_TARGET:-http://localhost:3000}
     ports:
       - "80:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - pern-network
 
   backend:
-    build: ./pern-backend
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
     ports:
       - "3000:3000"
       - "8080:8080"
       - "8081:8081"
     environment:
       - NTFY_TOPIC=pern-platform-alerts-2026
+      - REDIS_URL=redis://redis:6379
+    env_file:
+      - .env
     depends_on:
-      - postgres
-      - mqtt-broker
-      - pern-ai
+      postgres:
+        condition: service_healthy
+      mqtt-broker:
+        condition: service_started
+      pern-ai:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - pern-network
+
+  pern-edge:
+    build: ./pern-edge
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
     networks:
       - pern-network
 
@@ -29,6 +74,7 @@ services:
       - "8000:8000"
     environment:
       - PERN_AI_VERSION=0.1.0
+    restart: unless-stopped
     networks:
       - pern-network
 
@@ -42,6 +88,13 @@ services:
       - postgres-data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pern -d pern_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - pern-network
 
@@ -52,6 +105,7 @@ services:
       - "9001:9001"
     volumes:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    restart: unless-stopped
     networks:
       - pern-network
 
@@ -64,7 +118,22 @@ services:
       - DB_URL=postgresql://pern:pern_secret@postgres:5432/logto
       - ENDPOINT=http://localhost:3001
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pern-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - pern-network
 

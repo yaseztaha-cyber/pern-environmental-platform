@@ -5,6 +5,7 @@
 
 const fetch = require('node-fetch');
 const logger = require('../utils/logger');
+const { ehiCategory } = require('../lib/ehi-category');
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const MODEL = process.env.AI_MODEL || 'nvidia/nemotron-3-super-120b-a12b:free';
 
@@ -58,7 +59,7 @@ class AIService {
 
 === CURRENT ENVIRONMENTAL STATE ===
 Location: ${context.location || 'Unknown'}
-EHI Score: ${context.ehi ?? 'N/A'} (${(context.ehi ?? 0) >= 80 ? 'Excellent' : (context.ehi ?? 0) >= 60 ? 'Good' : (context.ehi ?? 0) >= 40 ? 'Moderate' : 'Poor'})
+EHI Score: ${context.ehi ?? 'N/A'} (${ehiCategory(context.ehi) ?? 'N/A'})
 
 Physical Sensors:
 - PM2.5: ${context.pm25 || 'N/A'} µg/m³
@@ -227,7 +228,7 @@ Automation & Devices:
 
       switch (name) {
         case 'get_current_ehi':
-          results.push(JSON.stringify({ ehi: context.ehi, category: context.ehi >= 80 ? 'Excellent' : context.ehi >= 60 ? 'Good' : context.ehi >= 40 ? 'Moderate' : 'Poor' }));
+          results.push(JSON.stringify({ ehi: context.ehi, category: ehiCategory(context.ehi) ?? 'N/A' }));
           break;
 
         case 'get_sensor_reading': {

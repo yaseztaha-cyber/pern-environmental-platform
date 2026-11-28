@@ -10,6 +10,8 @@
  * Import and use from virtual-sensors.ts, Dashboard.tsx, or any page.
  */
 
+import { ppbToMicrograms } from './units';
+
 // ── EPA AQI Breakpoints (PM2.5, 24-hour) ───────────────────────────────────
 
 interface AQIBreakpoint {
@@ -19,13 +21,16 @@ interface AQIBreakpoint {
   iHigh: number;  // AQI upper bound
 }
 
+// Revised PM2.5 breakpoints: EPA final rule 89 FR 16202 (2024-03-06,
+// effective 2024-05-06), cross-checked against AQS aqi_breakpoints code
+// tables. Concentrations µg/m³; > 325.4 clamps to AQI 500 in aqiFromBreakpoints.
 const PM25_BREAKPOINTS: AQIBreakpoint[] = [
-  { cLow: 0.0,   cHigh: 12.0,   iLow: 0,   iHigh: 50  },  // Good
-  { cLow: 12.1,  cHigh: 35.4,   iLow: 51,  iHigh: 100 },  // Moderate
+  { cLow: 0.0,   cHigh: 9.0,    iLow: 0,   iHigh: 50  },  // Good
+  { cLow: 9.1,   cHigh: 35.4,   iLow: 51,  iHigh: 100 },  // Moderate
   { cLow: 35.5,  cHigh: 55.4,   iLow: 101, iHigh: 150 },  // USG
-  { cLow: 55.5,  cHigh: 150.4,  iLow: 151, iHigh: 200 },  // Unhealthy
-  { cLow: 150.5, cHigh: 250.4,  iLow: 201, iHigh: 300 },  // Very Unhealthy
-  { cLow: 250.5, cHigh: 500.4,  iLow: 301, iHigh: 500 },  // Hazardous
+  { cLow: 55.5,  cHigh: 125.4,  iLow: 151, iHigh: 200 },  // Unhealthy
+  { cLow: 125.5, cHigh: 225.4,  iLow: 201, iHigh: 300 },  // Very Unhealthy
+  { cLow: 225.5, cHigh: 325.4,  iLow: 301, iHigh: 500 },  // Hazardous
 ];
 
 const PM10_BREAKPOINTS: AQIBreakpoint[] = [
@@ -128,9 +133,11 @@ export const NSF_WQI_PARAMS: Record<string, WQISubParam> = {
 
 /**
  * Calculate EPA AQI from a pollutant concentration using official breakpoints.
- * Returns AQI integer (0-500).
+ * Returns AQI integer (0-500) for any finite input above zero.
  */
 function aqiFromBreakpoints(concentration: number, breakpoints: AQIBreakpoint[]): number {
+  if (!Number.isFinite(concentration) || concentration < 0) return 0;
+
   // Exact match
   const exact = breakpoints.find(b => concentration >= b.cLow && concentration <= b.cHigh);
   if (exact) {
@@ -161,43 +168,58 @@ function aqiFromBreakpoints(concentration: number, breakpoints: AQIBreakpoint[])
 
 /**
  * EPA-compliant AQI from PM2.5 (µg/m³).
+ * Returns null when no usable concentration is supplied (null/undefined/NaN)
+ * so callers can render "no data" instead of a fabricated AQI 0.
  */
-export function epaAQI(pm25: number): number {
-  return aqiFromBreakpoints(pm25, PM25_BREAKPOINTS);
+export function epaAQI(pm25: number | null | undefined): number | null {
+  if (pm25 === null || pm25 === undefined || !Number.isFinite(pm25) || pm25 < 0) return null;
+  // Official convention: PM2.5 monitor readings are truncated to the 0.1
+  // µg/m³ reporting precision before breakpoint lookup (2024 table, 89 FR
+  // 16202). Without this, sub-tenth values land in the open gap between the
+  // Good (≤ 9.0) and Moderate (≥ 9.1) brackets, where the published table
+  // defines no breakpoint pair.
+  return aqiFromBreakpoints(Math.floor(pm25 * 10) / 10, PM25_BREAKPOINTS);
 }
 
 /**
  * EPA-compliant AQI from PM10 (µg/m³).
  */
-export function epaAQI_Pm10(pm10: number): number {
+export function epaAQI_Pm10(pm10: number | null | undefined): number | null {
+  if (pm10 === null || pm10 === undefined || !Number.isFinite(pm10) || pm10 < 0) return null;
   return aqiFromBreakpoints(pm10, PM10_BREAKPOINTS);
 }
 
 /**
- * EPA-compliant AQI from NO₂ (µg/m³).
+ * EPA-compliant AQI from NO₂ 1-hour (ppb — breakpoint table is in ppb; the
+ * platform keeps gases in ppb and converts to µg/m³ only for guideline checks).
  */
-export function epaAQI_NO2(no2: number): number {
+export function epaAQI_NO2(no2: number | null | undefined): number | null {
+  if (no2 === null || no2 === undefined || !Number.isFinite(no2) || no2 < 0) return null;
   return aqiFromBreakpoints(no2, NO2_BREAKPOINTS);
 }
 
 /**
- * EPA-compliant AQI from O₃ 8-hour (µg/m³).
+ * EPA-compliant AQI from O₃ 8-hour (ppb — breakpoint table is in ppb).
  */
-export function epaAQI_O3(o3: number): number {
+export function epaAQI_O3(o3: number | null | undefined): number | null {
+  if (o3 === null || o3 === undefined || !Number.isFinite(o3) || o3 < 0) return null;
   return aqiFromBreakpoints(o3, O3_BREAKPOINTS_8HR);
 }
 
 /**
- * EPA-compliant AQI from SO₂ (µg/m³).
+ * EPA-compliant AQI from SO₂ 1-hour (ppb — breakpoint table is in ppb).
  */
-export function epaAQI_SO2(so2: number): number {
+export function epaAQI_SO2(so2: number | null | undefined): number | null {
+  if (so2 === null || so2 === undefined || !Number.isFinite(so2) || so2 < 0) return null;
   return aqiFromBreakpoints(so2, SO2_BREAKPOINTS);
 }
 
 /**
- * EPA-compliant AQI from CO (mg/m³).
+ * EPA-compliant AQI from CO 8-hour (ppm — breakpoint table is in ppm; call
+ * sites convert the backend-canonical ppb value by dividing by 1000).
  */
-export function epaAQI_CO(co: number): number {
+export function epaAQI_CO(co: number | null | undefined): number | null {
+  if (co === null || co === undefined || !Number.isFinite(co) || co < 0) return null;
   return aqiFromBreakpoints(co, CO_BREAKPOINTS);
 }
 
@@ -205,23 +227,32 @@ export function epaAQI_CO(co: number): number {
  * Multi-pollutant EPA AQI — takes the MAX across available pollutants.
  * This is the official EPA approach: the overall AQI is dominated by the
  * worst-performing pollutant.
+ *
+ * Returns null when NO pollutant concentration is available (a fabricated
+ * "AQI 0 / Good" is never produced); invalid concentrations (null/NaN) are
+ * skipped rather than folded in.
  */
 export function epaAQIMulti(pollutants: {
-  pm25?: number;
-  pm10?: number;
-  no2?: number;
-  o3?: number;
-  so2?: number;
-  co?: number;
-}): number {
+  pm25?: number | null;
+  pm10?: number | null;
+  no2?: number | null;
+  o3?: number | null;
+  so2?: number | null;
+  co?: number | null;
+}): number | null {
   const values: number[] = [];
-  if (pollutants.pm25 !== undefined) values.push(epaAQI(pollutants.pm25));
-  if (pollutants.pm10 !== undefined) values.push(epaAQI_Pm10(pollutants.pm10));
-  if (pollutants.no2 !== undefined) values.push(epaAQI_NO2(pollutants.no2));
-  if (pollutants.o3 !== undefined) values.push(epaAQI_O3(pollutants.o3));
-  if (pollutants.so2 !== undefined) values.push(epaAQI_SO2(pollutants.so2));
-  if (pollutants.co !== undefined) values.push(epaAQI_CO(pollutants.co));
-  return values.length > 0 ? Math.max(...values) : 0;
+  const push = (v: number | null | undefined, f: (x: number) => number | null) => {
+    if (v === null || v === undefined || !Number.isFinite(v)) return;
+    const aqi = f(v);
+    if (aqi !== null) values.push(aqi);
+  };
+  push(pollutants.pm25, epaAQI);
+  push(pollutants.pm10, epaAQI_Pm10);
+  push(pollutants.no2, epaAQI_NO2);
+  push(pollutants.o3, epaAQI_O3);
+  push(pollutants.so2, epaAQI_SO2);
+  push(pollutants.co, epaAQI_CO);
+  return values.length > 0 ? Math.max(...values) : null;
 }
 
 /**
@@ -238,19 +269,40 @@ export function aqiCategory(aqi: number): AQICategory {
 
 /**
  * WHO compliance check — returns array of pollutants exceeding guidelines.
+ *
+ * `readings` must be in canonical units (PM µg/m³; NO₂/O₃/SO₂/CO in ppb —
+ * see lib/units.ts). Gaseous values are converted to the guideline unit
+ * (WHO 2021 guidelines are µg/m³; CO is mg/m³) before comparison so units
+ * are never mixed silently.
  */
 export function whoCompliance(readings: Record<string, number>): string[] {
   const exceeded: string[] = [];
+  const gasToUgm3 = (v: number, param: string) => ppbToMicrograms(v, param);
   if (readings.pm25 !== undefined && readings.pm25 > WHO_GUIDELINES.pm25.daily)
     exceeded.push(`PM2.5 exceeds WHO ${WHO_GUIDELINES.pm25.daily} µg/m³ daily guideline`);
   if (readings.pm10 !== undefined && readings.pm10 > WHO_GUIDELINES.pm10.daily)
     exceeded.push(`PM10 exceeds WHO ${WHO_GUIDELINES.pm10.daily} µg/m³ daily guideline`);
-  if (readings.no2 !== undefined && readings.no2 > WHO_GUIDELINES.no2.daily)
-    exceeded.push(`NO₂ exceeds WHO ${WHO_GUIDELINES.no2.daily} µg/m³ daily guideline`);
-  if (readings.o3 !== undefined && readings.o3 > WHO_GUIDELINES.o3.peak8h)
-    exceeded.push(`O₃ exceeds WHO ${WHO_GUIDELINES.o3.peak8h} µg/m³ 8h guideline`);
-  if (readings.so2 !== undefined && readings.so2 > WHO_GUIDELINES.so2.daily)
-    exceeded.push(`SO₂ exceeds WHO ${WHO_GUIDELINES.so2.daily} µg/m³ daily guideline`);
+  if (readings.no2 !== undefined) {
+    const ugm3 = gasToUgm3(readings.no2, 'no2');
+    if (ugm3 !== null && ugm3 > WHO_GUIDELINES.no2.daily)
+      exceeded.push(`NO₂ exceeds WHO ${WHO_GUIDELINES.no2.daily} µg/m³ daily guideline`);
+  }
+  if (readings.o3 !== undefined) {
+    const ugm3 = gasToUgm3(readings.o3, 'o3');
+    if (ugm3 !== null && ugm3 > WHO_GUIDELINES.o3.peak8h)
+      exceeded.push(`O₃ exceeds WHO ${WHO_GUIDELINES.o3.peak8h} µg/m³ 8h guideline`);
+  }
+  if (readings.so2 !== undefined) {
+    const ugm3 = gasToUgm3(readings.so2, 'so2');
+    if (ugm3 !== null && ugm3 > WHO_GUIDELINES.so2.daily)
+      exceeded.push(`SO₂ exceeds WHO ${WHO_GUIDELINES.so2.daily} µg/m³ daily guideline`);
+  }
+  if (readings.co !== undefined) {
+    const ugm3 = gasToUgm3(readings.co, 'co');
+    // WHO CO guideline is 4 mg/m³ = 4000 µg/m³.
+    if (ugm3 !== null && ugm3 > WHO_GUIDELINES.co.daily * 1000)
+      exceeded.push(`CO exceeds WHO ${WHO_GUIDELINES.co.daily} mg/m³ daily guideline`);
+  }
   return exceeded;
 }
 

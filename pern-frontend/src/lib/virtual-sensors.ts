@@ -85,15 +85,19 @@ export function calculateAQI(readings: Record<string, number>): VirtualSensorRes
 
   if (availableInputs.length < 1) return null;
 
-  // Multi-pollutant EPA AQI (official method: worst pollutant wins)
+  // Multi-pollutant EPA AQI (official method: worst pollutant wins).
+  // CO arrives ppb-canonical (lib/units.ts); the EPA CO table is ppm.
+  // epaAQIMulti returns null when no pollutant concentration is usable —
+  // treat that exactly like missing inputs (no fabricated AQI 0).
   const aqi = epaAQIMulti({
     pm25: readings.pm25,
     pm10: readings.pm10,
     no2: readings.no2,
     o3: readings.o3,
     so2: readings.so2,
-    co: readings.co,
+    co: readings.co != null ? readings.co / 1000 : undefined,
   });
+  if (aqi === null) return null;
 
   // Adjust for MQ135 (non-EPA sensor) — additive penalty above threshold
   let adjustedAqi = aqi;
@@ -198,14 +202,16 @@ export function calculateThermalComfort(readings: Record<string, number>): Virtu
   const index = Math.max(60, Math.min(hi, 125));
   const category = categorize(index, [72, 82, 92, 105, 118]);
 
+  const inputs: VirtualSensorInput[] = [
+    { sensorType: 'temperature', value: temp, weight: 0.55 },
+    { sensorType: 'humidity', value: hum, weight: 0.45 }
+  ];
+
   return {
     id: 'thermal', name: 'Thermal Comfort Index', value: Math.round(index), unit: '', category,
-    inputs: [
-      { sensorType: 'temperature', value: temp, weight: 0.55 },
-      { sensorType: 'humidity', value: hum, weight: 0.45 }
-    ],
+    inputs,
     formula: 'Rothfuchs Heat Index regression (Temp + Humidity)',
-    confidence: 92,
+    confidence: calculateConfidence(inputs, 2),
     icon: 'ThermometerSun', color: colorFor(category),
     missingInputs: []
   };

@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { calculateScientificEHI } from '../lib/scientific-ehi';
-import { generateAdvancedPrediction } from '../lib/prediction-engine';
+import { generateAdvancedPrediction, holtWinters } from '../lib/prediction-engine';
 import { generateRecommendations } from '../lib/recommendation-engine';
 import { generateConfidenceFactors, calculateStatisticalConfidence } from '../lib/confidence-scoring';
 
@@ -67,6 +67,20 @@ describe('Prediction Engine', () => {
     const result = generateAdvancedPrediction(data, 168);
 
     expect(result.confidence).toBeLessThan(70);
+  });
+
+  it('Holt-Winters tracks the current level, not the first week (R3 fix)', () => {
+    // Old defect: the level update read a per-day ratio slot, pinning the
+    // level to the first week's mean (firstWeek ~30 vs recent ~72).
+    const data = [
+      30, 31, 30, 31, 32, 31, 30, 31, 30, 31, 32, 31, 30, 31, 32, 31, 30, 31, 30, 31,
+      72, 73, 71, 72, 74, 72, 73, 72, 71, 73, 72, 74, 72, 73, 71, 72, 73, 72, 74, 73,
+    ];
+    const recentMean = data.slice(-7).reduce((a, b) => a + b, 0) / 7;
+    const hw = holtWinters(data, 0.3, 0.1, 0.2, 7);
+    const forecast = hw.forecast(24).value;
+    expect(forecast).toBeGreaterThan(recentMean * 0.85);
+    expect(forecast).toBeLessThan(recentMean * 1.15);
   });
 });
 
@@ -221,37 +235,6 @@ describe('Edge Cases', () => {
   });
 });
 
-describe('Data Provider Behavior', () => {
-  it('should expose canSimulate as false when isLive is true', () => {
-    const isLive = true;
-    const canSimulate = !isLive;
-    expect(canSimulate).toBe(false);
-  });
-
-  it('should expose canSimulate as true when isLive is false', () => {
-    const isLive = false;
-    const canSimulate = !isLive;
-    expect(canSimulate).toBe(true);
-  });
-});
-
-describe('Automation Rules', () => {
-  it('should generate valid rule structure', () => {
-    const rule = {
-      id: 'r1',
-      name: 'Test Rule',
-      sensor: 'pm25',
-      operator: '>',
-      threshold: 45,
-      action: { device: 'test', actuator: 'fan', command: 'on' },
-      priority: 8,
-      enabled: true,
-      cooldown: 300,
-      lastTriggered: 0
-    };
-
-    expect(rule.sensor).toBe('pm25');
-    expect(rule.action.actuator).toBe('fan');
-    expect(rule.enabled).toBe(true);
-  });
-});
+// NOTE (F-19): the former "Data Provider Behavior" and "Automation Rules"
+// blocks computed values locally and asserted them against themselves. They
+// are replaced by real ship-path tests in data-provider.test.tsx.

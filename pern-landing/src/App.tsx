@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { useLenis } from "./hooks/useLenis";
-import { CustomCursor } from "./components/ui/CustomCursor";
 import { Nav } from "./components/ui/Nav";
 import { ScrollProgress } from "./components/ui/ScrollProgress";
 import { Marquee } from "./components/ui/Marquee";
@@ -41,7 +40,6 @@ export default function App() {
       >
         Skip to content
       </a>
-      <CustomCursor />
       <ScrollProgress />
 
       <div aria-hidden className="aurora-bg">

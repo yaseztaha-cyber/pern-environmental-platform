@@ -72,6 +72,11 @@ class AutomationEngine {
   }
 
   async evaluateRules(sensorData) {
+    // Simulator output never actuates hardware or raises alerts — evaluation
+    // is a complete no-op for readings the provenance contract (F-05/F-08)
+    // labels 'simulated' (see lib/provenance.js).
+    if (sensorData && sensorData.provenance === 'simulated') return;
+
     const { device, sensors = {} } = sensorData;
 
     for (const rule of this.rules) {

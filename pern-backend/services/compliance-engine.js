@@ -231,20 +231,48 @@ class ComplianceEngine {
       paramTrends[e.parameter].avg_exceedance += e.exceeded_by || 0;
     }));
     Object.values(paramTrends).forEach((t) => t.avg_exceedance = Math.round(t.avg_exceedance / t.count));
+
+    // Per-country aggregation computed from real stored reports only —
+    // consumers use this for "compliance by country" views.
+    const byCountry = {};
+    recent.forEach(r => {
+      const cc = r.location?.country_code || 'UNKNOWN';
+      if (!byCountry[cc]) {
+        byCountry[cc] = { country: r.location?.country || cc, framework: r.framework?.name || '', reports: 0, compliant: 0 };
+      }
+      byCountry[cc].reports++;
+      if (r.compliance?.compliant) byCountry[cc].compliant++;
+    });
+
     return {
       period_days: days,
       total_reports: total,
       compliant_reports: compliant,
       non_compliant_reports: total - compliant,
-      compliance_rate: total ? Math.round((compliant / total) * 100) : 100,
+      // No stored reports means no measured compliance rate — null, never a
+      // fabricated 100% (mirrors getStats().overall_pct honesty rule).
+      compliance_rate: total ? Math.round((compliant / total) * 100) : null,
       top_exceedances: Object.entries(paramTrends).sort((a, b) => b[1].count - a[1].count).slice(0, 5).map(([k, v]) => ({ parameter: k, ...v })),
+      by_country: Object.entries(byCountry).map(([code, c]) => ({
+        country: c.country,
+        country_code: code,
+        framework: c.framework,
+        compliance: Math.round((c.compliant / c.reports) * 100),
+        reports: c.reports,
+      })),
     };
   }
 
   getStats() {
+    const total = complianceHistory.length;
+    const compliant = complianceHistory.filter(r => r.compliance?.compliant).length;
     return {
-      total_reports: complianceHistory.length,
+      total_reports: total,
       unique_countries: [...new Set(complianceHistory.map(r => r.location?.country_code).filter(Boolean))].length,
+      frameworks: Object.keys(FRAMEWORKS).length,
+      // No reports yet means no measured compliance rate — null, never a
+      // fabricated 0%/100%.
+      overall_pct: total ? Math.round((compliant / total) * 100) : null,
       last_report: complianceHistory[0] || null,
     };
   }

@@ -19,26 +19,32 @@ export interface AnalysisInsight {
   timestamp: number;
 }
 
-export const SENSOR_THRESHOLDS: Record<string, { warn: number; crit: number; label: string; unit: string }> = {
-  pm25: { warn: 35, crit: 55, label: 'PM2.5', unit: 'µg/m³' },
-  pm10: { warn: 45, crit: 100, label: 'PM10', unit: 'µg/m³' },
-  co2: { warn: 1000, crit: 2000, label: 'CO₂', unit: 'ppm' },
-  co: { warn: 9, crit: 25, label: 'CO', unit: 'ppm' },
-  no2: { warn: 53, crit: 100, label: 'NO₂', unit: 'ppb' },
-  o3: { warn: 70, crit: 85, label: 'O₃', unit: 'ppb' },
-  so2: { warn: 75, crit: 185, label: 'SO₂', unit: 'ppb' },
-  tmp: { warn: 32, crit: 38, label: 'Temperature', unit: '°C' },
-  hum: { warn: 75, crit: 90, label: 'Humidity', unit: '%' },
-  ph: { warn: 6.5, crit: 5.5, label: 'pH', unit: '' },
-  dO: { warn: 6, crit: 4, label: 'Dissolved O₂', unit: 'mg/L' },
-  tds: { warn: 500, crit: 1000, label: 'TDS', unit: 'ppm' },
-  mq: { warn: 0.5, crit: 0.8, label: 'Gas Sensor (MQ)', unit: '' },
-  voc: { warn: 500, crit: 800, label: 'VOC', unit: 'ppb' },
-  nh3: { warn: 25, crit: 50, label: 'Ammonia', unit: 'ppm' },
-  sm: { warn: 70, crit: 90, label: 'Soil Moisture', unit: '%' },
-  light: { warn: 100000, crit: 150000, label: 'Light', unit: 'lux' },
-  tb: { warn: 25, crit: 50, label: 'Turbidity', unit: 'NTU' },
-  wT: { warn: 28, crit: 35, label: 'Water Temp', unit: '°C' },
+// Mirror of the backend threshold table (services/analysis-engine.js).
+// `basis: 'standard'` = published standard (US EPA NAAQS/AQI, WHO, NIOSH/OSHA,
+// ASHRAE, EPA secondary drinking-water limits); `basis: 'application'` =
+// application-level guideline with no strict regulatory backing. `ref` is the
+// citation shown with threshold findings. Calibrated-device indices (mq/mq135)
+// have NO thresholds — their scale is per-device calibrated, so fixed numbers
+// would be fabricated.
+export const SENSOR_THRESHOLDS: Record<string, { warn: number; crit: number; label: string; unit: string; basis?: string; ref?: string }> = {
+  pm25: { warn: 35, crit: 55, label: 'PM2.5', unit: 'µg/m³', basis: 'standard', ref: 'US EPA AQI 24-h breakpoints 35.4/55.4 µg/m³; WHO 2021 24-h AQG is 15 µg/m³' },
+  pm10: { warn: 45, crit: 100, label: 'PM10', unit: 'µg/m³', basis: 'standard', ref: 'WHO 2021 24-h AQG 45 µg/m³; interim target IT-2 100 µg/m³' },
+  co2: { warn: 1000, crit: 2000, label: 'CO₂', unit: 'ppm', basis: 'standard', ref: 'ASHRAE 62.1 comfort guidance ≈1,000 ppm; 2,000 ppm application ceiling (not a health standard)' },
+  co: { warn: 9000, crit: 35000, label: 'CO', unit: 'ppb', basis: 'standard', ref: 'US EPA NAAQS: 8-h 9 ppm (9,000 ppb); 1-h 35 ppm (35,000 ppb)' },
+  no2: { warn: 53, crit: 100, label: 'NO₂', unit: 'ppb', basis: 'standard', ref: 'US EPA NAAQS: annual 53 ppb; 1-h 100 ppb' },
+  o3: { warn: 70, crit: 85, label: 'O₃', unit: 'ppb', basis: 'standard', ref: 'US EPA NAAQS 8-h 70 ppb; AQI "unhealthy for sensitive groups" 8-h boundary 85 ppb' },
+  so2: { warn: 75, crit: 185, label: 'SO₂', unit: 'ppb', basis: 'standard', ref: 'US EPA 1-h SO₂ standard 75 ppb; AQI 1-h "unhealthy for sensitive groups" boundary 185 ppb' },
+  tmp: { warn: 32, crit: 38, label: 'Temperature', unit: '°C', basis: 'application', ref: 'Application comfort guideline: 32 °C heat-stress onset, 38 °C severe heat (no single regulatory ambient standard)' },
+  hum: { warn: 75, crit: 90, label: 'Humidity', unit: '%', basis: 'application', ref: 'Application comfort guideline: 75% upper comfort limit; 90% condensation/mold risk' },
+  ph: { warn: 6.5, crit: 5.5, label: 'pH', unit: '', basis: 'standard', ref: 'US EPA secondary drinking-water standard 6.5–8.5; extended 5.5/9.5 critical bounds are application-defined' },
+  dO: { warn: 6, crit: 4, label: 'Dissolved O₂', unit: 'mg/L', basis: 'application', ref: 'Application guideline from EPA aquatic-life criteria ranges (~5–6.5 mg/L typical; criteria are species/temperature dependent)' },
+  tds: { warn: 500, crit: 1000, label: 'TDS', unit: 'ppm', basis: 'standard', ref: 'US EPA secondary drinking-water standard 500 mg/L; 1,000 mg/L application ceiling' },
+  voc: { warn: 500, crit: 800, label: 'VOC', unit: 'ppb', basis: 'application', ref: 'Application guidance (no US federal ambient standard for total VOC)' },
+  nh3: { warn: 25, crit: 50, label: 'Ammonia', unit: 'ppm', basis: 'standard', ref: 'NIOSH REL 25 ppm (TWA); OSHA PEL 50 ppm' },
+  sm: { warn: 70, crit: 90, label: 'Soil Moisture', unit: '%', basis: 'application', ref: 'Application guideline (drainage/waterlogging bands; soil-texture dependent)' },
+  light: { warn: 100000, crit: 150000, label: 'Light', unit: 'lux', basis: 'application', ref: 'Application guideline: ~100,000 lux full daylight; 150,000 lux extreme exposure' },
+  tb: { warn: 25, crit: 50, label: 'Turbidity', unit: 'NTU', basis: 'application', ref: 'Application bands; WHO recommends <5 NTU for effective disinfection' },
+  wT: { warn: 28, crit: 35, label: 'Water Temp', unit: '°C', basis: 'application', ref: 'Application guideline for aquatic systems (28/35 °C stress bands)' },
 };
 
 export function evaluateSensorLevel(key: string, value: number): 'normal' | 'warning' | 'critical' {
@@ -112,15 +118,14 @@ const STATE_DESCRIPTORS: Record<string, (value: number, level: 'warning' | 'crit
   so2: (v, lvl) => lvl === 'critical'
     ? `SO₂ is high at ${v} ppb.`
     : `SO₂ is elevated at ${v} ppb.`,
-  mq: (v, lvl) => lvl === 'critical'
-    ? `Gas reading is high at ${v} — possible leak, ventilate.`
-    : `Gas reading is elevated at ${v}.`,
   voc: (v, lvl) => lvl === 'critical'
     ? `VOCs are high at ${v} ppb — ventilate immediately.`
     : `VOCs are elevated at ${v} ppb.`,
   nh3: (v, lvl) => lvl === 'critical'
     ? `Ammonia is high at ${v} ppm.`
     : `Ammonia is elevated at ${v} ppm.`,
+  // NOTE: no 'mq' descriptor — calibrated sensor indices have no thresholds
+  // (see SENSOR_THRESHOLDS comment), so mq can never be warning/critical.
   sm: (v, lvl) => lvl === 'critical'
     ? `Soil moisture is saturated at ${v}% — drainage needed.`
     : `Soil is very moist at ${v}%.`,

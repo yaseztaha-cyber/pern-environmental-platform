@@ -1,0 +1,27 @@
+# Secrets must never bake into images (F-06 remediation).
+**/.env
+**/.env.local
+**/.env.*.local
+# Logs and local runtime state.
+**/*.log
+.backend.log
+.frontend.log
+.landing.log
+.ngrok*.log
+.tunnel-url.txt
+# Dependencies are installed inside the image, never copied.
+**/node_modules
+# Tests and dev-only tooling stay out of production images.
+**/__tests__
+**/coverage
+**/.nyc_output
+# VCS and editor state.
+.git
+.gitignore
+.vscode
+# Build outputs (rebuilt inside images).
+**/dist
+# Local data and uploads.
+uploads/
+*.db
+*.sqlite

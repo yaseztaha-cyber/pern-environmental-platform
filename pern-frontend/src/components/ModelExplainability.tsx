@@ -10,6 +10,7 @@ import {
 import { Pill, Gauge } from './ui';
 import { useCountUp } from '../hooks/useCountUp';
 import { detectTrendDirection, type TrendDirection } from '../lib/prediction-engine';
+import { useI18n } from '../lib/i18n';
 
 /* ------------------------------------------------------------------ */
 /*  Model explainability — shared across AI + Predictions pages        */
@@ -81,8 +82,9 @@ export function TrendBadge({ direction, magnitude, className = '' }: {
   magnitude?: number;
   className?: string;
 }) {
+  const { t } = useI18n();
   if (!direction) {
-    return <Pill tone="slate" className={className}><Minus size={11} /> No trend data</Pill>;
+    return <Pill tone="slate" className={className}><Minus size={11} /> {t('modelExplainability.noTrend', 'No trend data')}</Pill>;
   }
   const map: Record<TrendDirection, { tone: 'rose' | 'cyan' | 'emerald'; icon: typeof TrendingUp; label: string }> = {
     rising: { tone: 'rose', icon: TrendingUp, label: 'Rising' },
@@ -215,12 +217,13 @@ export function ModelExplainabilityPanel({
   const trendInfo = trend ?? (history && history.length >= 3 ? detectTrendDirection(history) : null);
   const confAnimated = useCountUp(confidence ?? 0, 800);
   const r2Animated = useCountUp((rSquared ?? 0) * 100, 800);
+  const { t } = useI18n();
 
   const steps: PipelineStep[] = [
     { label: 'Sensor history', sub: `${history?.length ?? '—'} readings`, tone: 'emerald' },
     { label: 'Holt DES', sub: 'α 0.3', tone: 'cyan' },
     { label: 'WMA', sub: 'window 5', tone: 'blue' },
-    { label: 'Holt-Winters', sub: 'season 7', tone: 'violet' },
+    { label: 'Holt-Winters', sub: 'season 7 · damped', tone: 'violet' },
     { label: 'Ensemble', sub: 'weighted', tone: 'amber', pulse: true },
     { label: `${horizon}h forecast`, sub: method ? 'output' : undefined, tone: 'emerald', pulse: true },
   ];
@@ -229,10 +232,10 @@ export function ModelExplainabilityPanel({
     <div className="glass-panel rounded-2xl p-5 animate-fade-slide-up">
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <BrainCircuit size={15} className="text-[var(--violet)]" />
-        <h3 className="text-sm font-semibold">Prediction engine</h3>
+        <h3 className="text-sm font-semibold">{t('modelExplainability.predictionEngine', 'Prediction engine')}</h3>
         <div className="h-px flex-1 bg-[var(--border)]" />
         {anomalyCount !== undefined && anomalyCount > 0 && (
-          <Pill tone="rose">{anomalyCount} anomaly{anomalyCount > 1 ? 'ies' : ''} in window</Pill>
+          <Pill tone="rose">{anomalyCount} {t('modelExplainability.anomaly', 'anomaly')}{anomalyCount > 1 ? t('modelExplainability.anomaliesPlural', 'ies') : ''} {t('modelExplainability.inWindow', 'in window')}</Pill>
         )}
         <TrendBadge direction={trendInfo?.direction ?? null} magnitude={trendInfo?.magnitude} />
         {method && <Pill tone="violet">{method}</Pill>}
@@ -259,9 +262,9 @@ export function ModelExplainabilityPanel({
           </div>
           <p className="text-[11px] text-[var(--text-tertiary)] leading-relaxed">
             The ensemble blends Holt double exponential smoothing, a weighted moving average and a Holt-Winters seasonal
-            model, then weights each on forecast error. The shaded band reflects ±95% uncertainty — wider bands at longer
-            horizons. R² measures how well the model explains historical variance; confidence combines R², sample size,
-            residual error and horizon penalty.
+            model with damped trend, combined with fixed weights (DES 0.35 / WMA 0.25 / Holt-Winters 0.40). The shaded band
+            reflects ±95% uncertainty — wider bands at longer horizons. R² measures how well the model explains historical
+            variance; confidence combines R², sample size, residual error and horizon penalty.
           </p>
         </div>
       </div>

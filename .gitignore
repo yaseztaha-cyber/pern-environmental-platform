@@ -37,3 +37,13 @@ temp/
 
 # Vite
 $viteOut
+
+# Benchmark raw caches (never commit raw data; only manifests)
+benchmark/bench-data/cache/
+benchmark/artifacts/
+benchmark/benchmark-results/run_*/
+benchmark/bench-data/*.log
+
+# ESP32 credentials
+arduino/**/secrets.h
+arduino/**/pern_secrets.h

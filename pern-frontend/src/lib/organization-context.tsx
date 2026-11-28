@@ -3,6 +3,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo, t
 import type { Organization } from './organization';
 import { getCurrentOrganization, setCurrentOrganization } from './organization';
 import { apiClient } from './api-client';
+import { useAuth } from './auth-context';
 
 interface OrganizationContextType {
   currentOrganization: Organization | null;
@@ -17,9 +18,16 @@ const OrganizationContext = createContext<OrganizationContextType | undefined>(u
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [currentOrganization, setCurrentOrg] = useState<Organization | null>(getCurrentOrganization());
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const { isAuthenticated } = useAuth();
 
-  // Fetch real organizations from the backend — never use hardcoded fake data
+  // Fetch real organizations from the backend — never use hardcoded fake data.
+  // Gated on auth: the app shell mounts before login, and under ENFORCE_AUTH
+  // an unauthenticated fetch would 401 and never recover after login.
   useEffect(() => {
+    if (!isAuthenticated) {
+      setOrganizations([]);
+      return;
+    }
     let cancelled = false;
     apiClient.getOrganizations().then((rows: any[]) => {
       if (cancelled) return;
@@ -48,7 +56,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       if (!cancelled) setOrganizations([]);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [isAuthenticated]);
 
   // When entering Live Mode, clear all demo/seeded organizations so only
   // real, user-created orgs are shown.

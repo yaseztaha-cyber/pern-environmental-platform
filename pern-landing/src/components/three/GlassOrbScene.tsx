@@ -3,6 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useSceneGate } from "../../hooks/useSceneGate";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import { useWeakGpu } from "../../hooks/useWeakGpu";
 import { WarmFrame } from "./WarmFrame";
 
 const CLEAN = new THREE.Color("#2DD4BF");
@@ -352,6 +353,7 @@ export const GlassOrbScene = memo(function GlassOrbScene({
   const ref = useRef<HTMLDivElement>(null);
   const { inView, warm } = useSceneGate(ref, "400px", 1600);
   const reducedMotion = usePrefersReducedMotion();
+  const weakGpu = useWeakGpu();
 
   return (
     <div ref={ref} className="relative h-full min-h-[280px] w-full">
@@ -373,9 +375,9 @@ export const GlassOrbScene = memo(function GlassOrbScene({
       {warm && (
         <Canvas
           frameloop={reducedMotion || !inView ? "never" : "always"}
-          dpr={[1, 1.25]}
+          dpr={weakGpu ? 1 : [1, 1.25]}
           camera={{ position: [0, 0.4, 5.2], fov: 42 }}
-          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          gl={{ antialias: !weakGpu, alpha: true, powerPreference: "high-performance" }}
         >
           <ambientLight intensity={0.4} />
           <directionalLight position={[3, 4, 5]} intensity={1.3} />

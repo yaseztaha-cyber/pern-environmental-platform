@@ -45,4 +45,20 @@ describe('Feature ETL (v4.0)', () => {
     expect(sample.latitude).toBe(30.5);
     expect(sample.longitude).toBe(31.2);
   });
+
+  it('never persists simulated adapter output and counts it as skippedSimulated', async () => {
+    // Hermetic: every adapter falls back to its labeled synthetic sample
+    // when the stubbed network refuses.
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline (hermetic test)')));
+    const db = require('../db');
+    const save = vi.spyOn(db, 'saveFeatureVector').mockResolvedValue({});
+
+    const summary = await featureEtl.runFeatureEtl({ points: [[30.5, 31.2]], snapshot: 'test-sim' });
+
+    expect(save).not.toHaveBeenCalled();
+    expect(summary.written).toBe(0);
+    expect(summary.skippedSimulated).toBe(4);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 });

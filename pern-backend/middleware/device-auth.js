@@ -14,10 +14,14 @@ const crypto = require('crypto');
 const db = require('../db');
 const logger = require('../utils/logger');
 
-const API_KEYS = (process.env.DEVICE_API_KEYS || '')
-  .split(',')
-  .map(k => k.trim())
-  .filter(k => k.length > 0);
+// Legacy env-var keys (DEVICE_API_KEYS, comma-separated). Read per request so
+// tests and runtime configuration changes are honored without a process restart.
+function envApiKeys() {
+  return (process.env.DEVICE_API_KEYS || '')
+    .split(',')
+    .map(k => k.trim())
+    .filter(k => k.length > 0);
+}
 
 function sha256(input) {
   return crypto.createHash('sha256').update(input).digest('hex');
@@ -36,6 +40,7 @@ function resolveDeviceId(req) {
     req.params?.id ||
     req.headers['x-device-id'] ||
     req.body?.deviceId ||
+    req.body?.device_id ||
     req.body?.device ||
     null
   );
@@ -64,6 +69,7 @@ async function authenticateDevice(req, res, next) {
     }
 
     // 2) Legacy env-var keys
+    const API_KEYS = envApiKeys();
     if (API_KEYS.length > 0) {
       const matchesEnv = API_KEYS.some(key => safeEqual(key, apiKey));
       if (matchesEnv) {
@@ -98,6 +104,7 @@ async function verifyDeviceApiKey(deviceId, apiKey) {
   try {
     const storedHash = await db.getDeviceApiKeyHash(deviceId);
     if (storedHash && safeEqual(sha256(apiKey), storedHash)) return true;
+    const API_KEYS = envApiKeys();
     if (API_KEYS.length > 0 && API_KEYS.some(key => safeEqual(key, apiKey))) return true;
   } catch (err) {
     logger.error('[DeviceAuth] verifyDeviceApiKey error', { error: err.message });

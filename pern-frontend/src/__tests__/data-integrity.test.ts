@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeDynamicVirtualSensors, calculateAQI, calculateWQI } from '../lib/virtual-sensors';
-import { calculateScientificEHI } from '../lib/scientific-ehi';
+import { calculateScientificEHI, pm25ToAqi } from '../lib/scientific-ehi';
 
 describe('virtual-sensors (real-data only, no fabrication)', () => {
   it('returns null when no inputs are present', () => {
@@ -49,5 +49,48 @@ describe('scientific-ehi (real-data only)', () => {
     // confidence should reflect only the available weight, not a hardcoded 78
     expect(res!.confidence).toBeLessThanOrEqual(100);
     expect(res!.subIndices.length).toBe(1);
+  });
+
+  // C3/F-10: health-label math must declare its basis and never pass
+  // project-specific formulas off as published standards.
+  it('labels every sub-index with a basis and an explicit source', () => {
+    const res = calculateScientificEHI({ pm25: 20, ph: 7.2, tds: 180, dO: 8.5, tmp: 26, hum: 55, co2: 420 });
+    expect(res).not.toBeNull();
+    for (const s of res!.subIndices) {
+      expect(['standard', 'application']).toContain(s.basis);
+      expect(s.source.length).toBeGreaterThan(10);
+    }
+    expect(res!.weightsBasis).toContain('project-specific');
+    expect(res!.confidenceBasis).toContain('not a statistical');
+    expect(res!.coverage.weightCovered).toBeCloseTo(1.0, 5);
+    expect(res!.coverage.missingSensors).toEqual([]);
+  });
+
+  it('reports coverage transparency when inputs are missing', () => {
+    const res = calculateScientificEHI({ pm25: 20 });
+    expect(res!.coverage.missingSensors).toContain('ph');
+    expect(res!.coverage.includedSensors).toEqual(['pm25']);
+    expect(res!.coverage.weightCovered).toBeCloseTo(0.3, 5);
+  });
+
+  it('computes the real EPA PM2.5 AQI, not a rescaled sub-index (2024 table, 89 FR 16202)', () => {
+    expect(pm25ToAqi(0)).toBe(0);
+    // 2024 table: Good ≤ 9.0; 9.1-35.4 → 51-100 (round(49/26.3*(12-9.1)+51))
+    expect(pm25ToAqi(9)).toBe(50);
+    expect(pm25ToAqi(9.1)).toBe(51);
+    expect(pm25ToAqi(12.0)).toBe(56);
+    expect(pm25ToAqi(35.4)).toBe(100);
+    expect(pm25ToAqi(35.5)).toBe(101);
+    expect(pm25ToAqi(55.4)).toBe(150);
+    expect(pm25ToAqi(55.5)).toBe(151);
+    expect(pm25ToAqi(125.4)).toBe(200);
+    expect(pm25ToAqi(125.5)).toBe(201);
+    // 250.4 sits in the Hazardous bracket 225.5-325.4:
+    // round(199/99.9*(250.4-225.5)+301) = 351 (not 300 — the pre-2024 bracket ended at 250.4)
+    expect(pm25ToAqi(250.4)).toBe(351);
+    expect(pm25ToAqi(325.4)).toBe(500);
+    expect(pm25ToAqi(500.4)).toBe(500);
+    const res = calculateScientificEHI({ pm25: 35.4 });
+    expect(res!.aqi).toBe(100);
   });
 });

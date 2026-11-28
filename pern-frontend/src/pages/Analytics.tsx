@@ -1,8 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router';
 import { useData } from '../lib/data-provider';
 import { apiClient } from '../lib/api-client';
 import { useDevice } from '../lib/device-context';
 import { useI18n } from '../lib/i18n';
+import { Skeleton, SkeletonCard } from '../components/Skeleton';
+import { ErrorState } from '../components/ErrorState';
 import { SENSOR_TYPES } from '../lib/constants';
 import { PageHeader, SectionTitle, Card, Pill, Btn, fmt } from '../components/ui';
 import {
@@ -11,6 +14,7 @@ import {
   BarChart, Bar, Legend
 } from 'recharts';
 import { ChartGrid, ChartTooltip, CHART_CURSOR, CHART_TICK } from '../components/charts';
+import { useToast } from '../components/Toast';
 import { Download, Globe } from 'lucide-react';
 
 function EmptyChart({ message }: { message: string }) {
@@ -27,26 +31,60 @@ export default function AnalyticsPage() {
   const { data, isLive, hasRealData } = useData();
   const { selectedDevice } = useDevice();
   const { t } = useI18n();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
   const [ehiHistory, setEhiHistory] = useState<Array<{ ehi: number; recordedAt: string }>>([]);
   const [complianceTrends, setComplianceTrends] = useState<Array<{ country: string; compliance: number; framework: string }>>([]);
-  const [days, setDays] = useState<number>(7);
+  const [fetchError, setFetchError] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [days, setDays] = useState<number>(() => {
+    const d = Number(searchParams.get('days'));
+    return d === 14 || d === 30 ? d : 7;
+  });
   const noRealData = isLive && !hasRealData;
 
   useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 300);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     const from = new Date(Date.now() - days * 86400000).toISOString();
+    setFetchError(false);
     apiClient.getEHIHistory(selectedDevice?.id, from).then(raw => {
       const mapped = (Array.isArray(raw) ? raw : []).map((r: any) => ({
         ehi: Number(r.ehi ?? 0),
         recordedAt: r.recordedAt || r.recorded_at,
       }));
       setEhiHistory(mapped);
-    }).catch(() => setEhiHistory([]));
+    }).catch(() => { setEhiHistory([]); setFetchError(true); });
   }, [selectedDevice?.id, days]);
+
+  const handleDaysChange = useCallback((d: number) => {
+    setDays(d);
+    const params = new URLSearchParams(searchParams);
+    params.set('days', String(d));
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const handleRetry = useCallback(() => {
+    const from = new Date(Date.now() - days * 86400000).toISOString();
+    setFetchError(false);
+    apiClient.getEHIHistory(selectedDevice?.id, from).then(raw => {
+      const mapped = (Array.isArray(raw) ? raw : []).map((r: any) => ({
+        ehi: Number(r.ehi ?? 0),
+        recordedAt: r.recordedAt || r.recorded_at,
+      }));
+      setEhiHistory(mapped);
+    }).catch(() => { setEhiHistory([]); setFetchError(true); });
+  }, [days, selectedDevice?.id]);
 
   useEffect(() => {
     apiClient.get('/v3/compliance/trends').then((r: any) => {
-      if (Array.isArray(r)) setComplianceTrends(r);
-    }).catch(() => {});
+      // The endpoint returns a summary object; per-country rows live in
+      // `by_country` (computed from real stored reports only).
+      if (r && Array.isArray(r.by_country)) setComplianceTrends(r.by_country);
+    }).catch(err => console.warn('[Analytics] fetch error:', err));
   }, []);
 
   const trendData = useMemo(() => {
@@ -90,16 +128,28 @@ export default function AnalyticsPage() {
         right={<div className="flex items-center gap-2">
           <div className="flex items-center gap-1 bg-white/[0.04] rounded-lg p-0.5 border border-[var(--border)]">
             {DAY_RANGES.map(d => (
-              <button key={d} onClick={() => setDays(d)} className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all ${days === d ? 'bg-[var(--emerald)] text-white shadow-sm' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'}`}>{d}d</button>
+              <button key={d} onClick={() => handleDaysChange(d)} aria-pressed={days === d} className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all ${days === d ? 'bg-[var(--emerald)] text-white shadow-sm' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'}`}>{d}d</button>
             ))}
           </div>
           {noRealData ? <Pill tone="amber">{t('analytics.awaitingRealData', 'Awaiting real data')}</Pill> : undefined}
-          <Btn variant="ghost" size="sm" onClick={() => apiClient.downloadCSV(apiClient.exportReadingsCSV(500, selectedDevice?.id), 'readings.csv').catch(() => {})} aria-label={t('analytics.exportAria', 'Export analytics data')}>
+          <Btn variant="ghost" size="sm" onClick={() => apiClient.downloadCSV(apiClient.exportReadingsCSV(500, selectedDevice?.id), 'readings.csv').catch(err => { console.warn('[Analytics] export error:', err); toast(err instanceof Error ? err.message : t('analytics.exportFailed', 'Export failed — no file was downloaded.'), 'error'); })} aria-label={t('analytics.exportAria', 'Export analytics data')}>
             <Download size={12} /> {t('analytics.exportCsv', 'Export CSV')}
           </Btn>
         </div>}
       />
 
+      {loading ? (
+        <div className="grid lg:grid-cols-2 gap-6">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className={`p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] ${i < 2 ? '' : 'lg:col-span-2'}`}>
+              <Skeleton className="h-4 w-40 mb-4" />
+              <Skeleton className="h-64 w-full rounded-xl" />
+            </div>
+          ))}
+        </div>
+      ) : fetchError ? (
+        <Card><ErrorState onRetry={handleRetry} /></Card>
+      ) : (
       <div className="grid lg:grid-cols-2 gap-6 grid-entrance">
         <Card>
           <SectionTitle>{t('analytics.chart.ehiTrendTitle', 'Environmental Health Index Trend (12h)')}</SectionTitle>
@@ -142,7 +192,7 @@ export default function AnalyticsPage() {
         {stats && (
           <Card className="lg:col-span-2">
             <SectionTitle>{t('analytics.realDataStats', 'Real Data Statistics ({days} days)', { days })}</SectionTitle>
-            <div className="grid grid-cols-5 gap-4 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-center">
               {[
                 { label: t('analytics.stat.readings', 'Readings'), value: String(stats.count) },
                 { label: t('analytics.meanEhi', 'Mean EHI'), value: stats.mean },
@@ -184,6 +234,7 @@ export default function AnalyticsPage() {
           </div>
         </Card>
       </div>
+      )}
     </div>
   );
 }

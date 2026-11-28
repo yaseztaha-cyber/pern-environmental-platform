@@ -6,7 +6,10 @@
 function notFoundHandler(req, res, _next) {
   res.status(404).json({
     success: false,
-    error: `Route not found: ${req.method} ${req.path}`,
+    error: {
+      code: 'NOT_FOUND',
+      message: `Route not found: ${req.method} ${req.path}`,
+    },
     path: req.path,
     timestamp: new Date().toISOString(),
   });

@@ -11,16 +11,27 @@ function requestLogger(req, res, next) {
   const originalEnd = res.end;
   res.end = function (...args) {
     const duration = Date.now() - start;
-    const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
 
-    logger[level]('HTTP request', {
-      method: req.method,
-      url: req.originalUrl || req.url,
-      status: res.statusCode,
-      duration: `${duration}ms`,
-      ip: req.ip || req.connection?.remoteAddress,
-      userAgent: req.get('user-agent'),
-    });
+    if (res.statusCode >= 500) {
+      logger.sampleError(`${res.statusCode} ${req.method} ${req.originalUrl || req.url}`, 'HTTP request', {
+        method: req.method,
+        url: req.originalUrl || req.url,
+        status: res.statusCode,
+        duration: `${duration}ms`,
+        ip: req.ip || req.connection?.remoteAddress,
+        userAgent: req.get('user-agent'),
+      });
+    } else {
+      const level = res.statusCode >= 400 ? 'warn' : 'info';
+      logger[level]('HTTP request', {
+        method: req.method,
+        url: req.originalUrl || req.url,
+        status: res.statusCode,
+        duration: `${duration}ms`,
+        ip: req.ip || req.connection?.remoteAddress,
+        userAgent: req.get('user-agent'),
+      });
+    }
 
     originalEnd.apply(this, args);
   };

@@ -31,8 +31,8 @@ export function Security() {
                 initial={{ scale: 0.85, y: 20 }}
                 whileInView={{ scale: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: i * 0.06, type: "spring", stiffness: 220 }}
-                whileHover={{ y: -6, scale: 1.04 }}
+                transition={{ delay: i * 0.06, type: "spring", stiffness: 260, damping: 24 }}
+                whileHover={{ y: -4, scale: 1.02 }}
                 className="glass glass-glow group relative flex h-[140px] w-[140px] flex-col items-center justify-center rounded-[1.75rem] p-4 text-center sm:h-[150px] sm:w-[150px]"
                 style={{
                   clipPath:

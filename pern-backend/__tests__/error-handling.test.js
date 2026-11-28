@@ -18,9 +18,11 @@ describe('Error Handler', () => {
       expect(res.status).toHaveBeenCalledWith(500);
       const body = res.json.mock.calls[0][0];
       expect(body.success).toBe(false);
-      expect(body.error).toBe('Internal Server Error');
+      expect(body.error).toEqual({
+        code: 'INTERNAL_ERROR',
+        message: 'Internal server error',
+      });
       expect(body.path).toBe('/api/test');
-      expect(body.stack).toBeUndefined();
     } finally {
       process.env.NODE_ENV = prev;
     }
@@ -33,8 +35,10 @@ describe('Error Handler', () => {
       const res = makeRes();
       errorHandler(new Error('column missing'), makeReq(), res, vi.fn());
       const body = res.json.mock.calls[0][0];
-      expect(body.error).toBe('column missing');
-      expect(body.stack).toContain('Error: column missing');
+      expect(body.error).toEqual({
+        code: 'INTERNAL_ERROR',
+        message: 'column missing',
+      });
     } finally {
       process.env.NODE_ENV = prev;
     }
@@ -54,7 +58,10 @@ describe('Error Handler', () => {
     err.type = 'entity.parse.failed';
     errorHandler(err, makeReq(), res, vi.fn());
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json.mock.calls[0][0].error).toContain('Malformed request body');
+    expect(res.json.mock.calls[0][0].error).toEqual({
+      code: 'INVALID_JSON',
+      message: 'Malformed request body (invalid JSON)',
+    });
   });
 });
 
@@ -69,8 +76,9 @@ describe('Not Found Handler', () => {
     expect(res.status).toHaveBeenCalledWith(404);
     const body = res.json.mock.calls[0][0];
     expect(body.success).toBe(false);
-    expect(body.error).toContain('Route not found');
-    expect(body.error).toContain('POST /api/does-not-exist');
+    expect(body.error.code).toBe('NOT_FOUND');
+    expect(body.error.message).toContain('Route not found');
+    expect(body.error.message).toContain('POST /api/does-not-exist');
     expect(body.path).toBe('/api/does-not-exist');
   });
 });

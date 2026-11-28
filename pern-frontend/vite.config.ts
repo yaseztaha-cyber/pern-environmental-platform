@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
-import { copyFile, readFile, writeFile, readdir } from 'node:fs/promises'
+import { copyFile, readFile, writeFile, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 
@@ -45,6 +45,9 @@ function landingAtRoot(): Plugin {
         await copyFile(appHtml, appTarget)
         const landing = await readFile(landingFile, 'utf-8')
         await writeFile(appHtml, landing)
+        // index.html now holds the landing document; the Vite-copied public
+        // copy is byte-identical — drop it so dist doesn't ship it twice (F-22)
+        await rm(join(distDir, 'landing.html'), { force: true })
       } catch (err) {
         this.error(`landing-at-root: ${(err as Error).message}`)
       }
@@ -62,7 +65,9 @@ export default defineConfig({
     allowedHosts: ['.trycloudflare.com', '.loca.lt', '.serveo.net', '.ngrok-free.dev', '.ngrok.app'],
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        // Override with VITE_PROXY_TARGET when the backend runs on an
+        // alternate port (isolated verification/deployment).
+        target: process.env.VITE_PROXY_TARGET || 'http://localhost:3100',
         changeOrigin: true,
       },
       '/ws': {

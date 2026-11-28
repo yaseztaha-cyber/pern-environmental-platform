@@ -9,10 +9,12 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { ChartTooltip, CHART_TICK } from './charts';
 import { ResponsiveTable } from './ResponsiveTable';
 import { Card, StatCard, Pill, SectionTitle, Btn } from './ui';
+import ProvenanceBadge from './ProvenanceBadge';
 import { Activity, Thermometer, Wind, CloudRain, Radio, Droplets, RefreshCw } from 'lucide-react';
 import { fetchSensorCommunityData } from '../lib/sensor-community-service';
 import { fetchOpenAQData } from '../lib/openaq-service';
 import { apiClient } from '../lib/api-client';
+import { useI18n } from '../lib/i18n';
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -118,6 +120,7 @@ function HeatLayer({ sensors }: { sensors: SensorPoint[] }) {
 }
 
 export default function GlobalSensorMap() {
+  const { t } = useI18n();
   const [sensors, setSensors] = useState<SensorPoint[]>([]);
   const [wind, setWind] = useState<WindPoint[]>([]);
   const [filter, setFilter] = useState<string>('all');
@@ -288,7 +291,7 @@ export default function GlobalSensorMap() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Map</h2>
+          <h2 className="text-lg font-semibold">{t('globalMap.title', 'Map')}</h2>
           <p className="text-xs text-slate-500">{sensors.length} sensors · {wind.length} wind data points</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -297,11 +300,11 @@ export default function GlobalSensorMap() {
           </Btn>
           <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
             <input type="checkbox" checked={showHeat} onChange={e => setShowHeat(e.target.checked)} className="accent-emerald-500" />
-            Heat
+            {t('globalMap.heat', 'Heat')}
           </label>
           <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
             <input type="checkbox" checked={showWind} onChange={e => setShowWind(e.target.checked)} className="accent-emerald-500" />
-            Wind
+            {t('globalMap.wind', 'Wind')}
           </label>
           <div className="w-px h-5 bg-white/10 mx-1" />
           {(['all','device','community','openaq'] as const).map(f => (
@@ -309,7 +312,7 @@ export default function GlobalSensorMap() {
               className={`px-3 py-1 rounded-full text-xs font-medium capitalize transition ${
                 f === filter ? 'bg-emerald-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
               }`}>
-              {f === 'device' ? 'Devices' : f === 'community' ? 'Community' : f === 'openaq' ? 'OpenAQ' : 'All'} ({counts[f]})
+              {f === 'device' ? t('globalMap.filter.devices', 'Devices') : f === 'community' ? t('globalMap.filter.community', 'Community') : f === 'openaq' ? t('globalMap.filter.openaq', 'OpenAQ') : t('globalMap.filter.all', 'All')} ({counts[f]})
             </button>
           ))}
         </div>
@@ -317,7 +320,7 @@ export default function GlobalSensorMap() {
 
       <div className="h-[600px] rounded-2xl overflow-hidden border border-white/10">
         {loading ? (
-          <div className="h-full flex items-center justify-center bg-slate-900 text-slate-400">Loading real sensor data from open sources...</div>
+          <div className="h-full flex items-center justify-center bg-slate-900 text-slate-400">{t('globalMap.loading', 'Loading real sensor data from open sources...')}</div>
         ) : (
           <MapContainer center={[30.5, 31.5]} zoom={5} className="h-full w-full" scrollWheelZoom={true}>
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
@@ -330,6 +333,13 @@ export default function GlobalSensorMap() {
 
       {!loading && (
         <>
+          {sensors.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              {t('globalMap.avgBasis', 'Averages combine:')}
+              {counts.device > 0 && <ProvenanceBadge value="measured" source={t('globalMap.ownDevices', 'Own Devices')} />}
+              {(counts.community + counts.openaq) > 0 && <ProvenanceBadge value="external_observation" source={t('globalMap.externalSources', 'Sensor.Community + OpenAQ')} />}
+            </div>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             <StatCard label="Total Sources" value={sensors.length} accent="emerald" icon={<Radio size={18} />} />
             <StatCard label="Avg PM2.5" value={avgPM25} unit="µg/m³" accent="amber" icon={<Wind size={18} />} />
@@ -341,9 +351,9 @@ export default function GlobalSensorMap() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <Card className="p-4 lg:col-span-2">
-              <SectionTitle>Sensor Readings</SectionTitle>
+              <SectionTitle>{t('globalMap.sensorReadings', 'Sensor Readings')}</SectionTitle>
               <div className="text-xs text-slate-500 mb-3">
-                Data sources: <Pill tone="emerald">Own Devices</Pill> <Pill tone="cyan">Sensor.Community</Pill> <Pill tone="slate">OpenAQ</Pill>
+                {t('globalMap.dataSources', 'Data sources:')} <Pill tone="emerald">{t('globalMap.ownDevices', 'Own Devices')}</Pill> <Pill tone="cyan">{t('globalMap.sensorCommunity', 'Sensor.Community')}</Pill> <Pill tone="slate">OpenAQ</Pill>
               </div>
               <ResponsiveTable
                 columns={[
@@ -390,7 +400,7 @@ export default function GlobalSensorMap() {
               </Card>
 
               <Card className="p-4">
-                <SectionTitle>Data Sources</SectionTitle>
+                <SectionTitle>{t('globalMap.dataSourcesTitle', 'Data Sources')}</SectionTitle>
                 <div className="flex items-center gap-4">
                   <ResponsiveContainer width={120} height={120}>
                     <PieChart>

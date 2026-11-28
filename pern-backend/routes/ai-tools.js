@@ -15,6 +15,7 @@ const llmClient = require('../services/llm-client');
 const aiCache = require('../services/ai-cache');
 const rateLimiter = require('../middleware/rate-limiter');
 const logger = require('../utils/logger');
+const { sendError } = require('../middleware/error-handler');
 
 router.use(rateLimiter(60000, 15));
 
@@ -23,14 +24,14 @@ router.post('/generate-rule', async (req, res) => {
   try {
     const { text, context } = req.body;
     if (!text || typeof text !== 'string' || text.length < 10) {
-      return res.status(400).json({ error: 'Text must be at least 10 characters' });
+      return sendError(res, Object.assign(new Error('Text must be at least 10 characters'), { code: "VALIDATION_ERROR" }), 400);
     }
     logger.info('Generating automation rule from text', { textLength: text.length });
     const result = await ruleGenerator.generateRuleFromText(text, context || {});
     res.json(result);
   } catch (error) {
     logger.error('Rule generation error', { error: error.message });
-    res.status(500).json({ error: 'Failed to generate rule' });
+    sendError(res, Object.assign(new Error('Failed to generate rule'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 
@@ -41,7 +42,7 @@ router.post('/root-cause', async (req, res) => {
     res.json(result);
   } catch (error) {
     logger.error('[AI] Root cause analysis error', { error: error.message });
-    res.status(500).json({ error: 'Root cause analysis failed' });
+    sendError(res, Object.assign(new Error('Root cause analysis failed'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 
@@ -52,7 +53,7 @@ router.post('/explain-anomaly', async (req, res) => {
     res.json(result);
   } catch (error) {
     logger.error('[AI] Anomaly explanation error', { error: error.message });
-    res.status(500).json({ error: 'Anomaly explanation failed' });
+    sendError(res, Object.assign(new Error('Anomaly explanation failed'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 
@@ -63,23 +64,24 @@ router.post('/analyze-trend', async (req, res) => {
     res.json(result);
   } catch (error) {
     logger.error('[AI] Trend analysis error', { error: error.message });
-    res.status(500).json({ error: 'Trend analysis failed' });
+    sendError(res, Object.assign(new Error('Trend analysis failed'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 
 // Calibrated multi-horizon temperature forecast (PERN ForecastEngine).
-// Proxies POST /v1/forecast on the pern-ai microservice; 503s when it is
-// unavailable so the frontend degrades to the heuristic forecast.
+// Proxies POST /v1/forecast on the pern-ai microservice; 503s when the
+// engine or its artifact is unavailable so clients can distinguish
+// "no calibrated forecast" from a real forecast (no fabricated fallback).
 router.post('/forecast', async (req, res) => {
   try {
     const result = await aiForecastClient.getForecast(req.body || {});
-    if (!result) {
-      return res.status(503).json({ available: false, detail: 'PERN forecast engine unavailable' });
+    if (!result || result.method === 'unavailable' || result.center == null) {
+      return res.status(503).json({ available: false, detail: result?.detail || 'PERN forecast engine unavailable' });
     }
     res.json({ available: true, ...result });
   } catch (error) {
     logger.error('[AI] PERN forecast error', { error: error.message });
-    res.status(500).json({ error: 'PERN forecast failed' });
+    sendError(res, Object.assign(new Error('PERN forecast failed'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 
@@ -90,18 +92,23 @@ router.post('/predict-maintenance', async (req, res) => {
     res.json(result);
   } catch (error) {
     logger.error('[AI] Predictive maintenance error', { error: error.message });
-    res.status(500).json({ error: 'Predictive maintenance failed' });
+    sendError(res, Object.assign(new Error('Predictive maintenance failed'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 
 // Sensor Diagnostics
 router.post('/diagnose-sensors', async (req, res) => {
   try {
-    const result = await aiAnalysis.diagnoseSensors(req.body || {});
+    const body = req.body || {};
+    const input = { ...body };
+    if (body.sensors && !body.readings) {
+      input.readings = body.sensors;
+    }
+    const result = await aiAnalysis.diagnoseSensors(input);
     res.json(result);
   } catch (error) {
     logger.error('[AI] Sensor diagnostics error', { error: error.message });
-    res.status(500).json({ error: 'Sensor diagnostics failed' });
+    sendError(res, Object.assign(new Error('Sensor diagnostics failed'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 
@@ -112,7 +119,7 @@ router.post('/health-briefing', async (req, res) => {
     res.json(result);
   } catch (error) {
     logger.error('[AI] Health briefing error', { error: error.message });
-    res.status(500).json({ error: 'Health briefing failed' });
+    sendError(res, Object.assign(new Error('Health briefing failed'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 
@@ -123,7 +130,7 @@ router.post('/copilot', async (req, res) => {
     res.json(result);
   } catch (error) {
     logger.error('[AI] Copilot error', { error: error.message });
-    res.status(500).json({ error: 'Copilot request failed' });
+    sendError(res, Object.assign(new Error('Copilot request failed'), { code: "INTERNAL_ERROR" }), 500);
   }
 });
 

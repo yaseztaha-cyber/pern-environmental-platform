@@ -5,6 +5,7 @@
  */
 
 const logger = require('../utils/logger');
+const { sendError } = require('./error-handler');
 
 const MAX_FAILURES = 5;
 const WINDOW_MS = 15 * 60 * 1000;
@@ -26,10 +27,10 @@ function bruteForceProtection(failCheck) {
         if (elapsed < banDuration) {
           const retryAfter = Math.ceil((banDuration - elapsed) / 1000);
           logger.warn('[BruteForce] Blocked', { ip, count: record.count, retryAfter });
-          return res.status(429).json({
-            error: 'Too many failed attempts. Try again later.',
-            retryAfter,
-          });
+          return sendError(res, Object.assign(
+            new Error('Too many failed attempts. Try again later.'),
+            { code: 'RATE_LIMITED', details: { retryAfter } },
+          ), 429);
         }
         attempts.delete(key);
         return next();
@@ -68,3 +69,7 @@ setInterval(() => {
 }, 120000).unref();
 
 module.exports = { bruteForceProtection };
+
+// Test-only hook: clears per-IP failure counters so a 4xx-heavy suite cannot
+// rate-block unrelated suites running in the same process.
+module.exports.__resetAttempts = () => attempts.clear();

@@ -5,6 +5,7 @@ import { useRef as useDomRef } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useSceneGate } from "../../hooks/useSceneGate";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import { useWeakGpu } from "../../hooks/useWeakGpu";
 import { WarmFrame } from "./WarmFrame";
 
 const SATELLITES = 12;
@@ -399,15 +400,16 @@ export const ShowcaseScene = memo(function ShowcaseScene({
   const { inView, warm } = useSceneGate(ref, "500px", 1000);
   const isMobile = useMediaQuery("(max-width: 767px)");
   const reducedMotion = usePrefersReducedMotion();
+  const weakGpu = useWeakGpu();
 
   return (
     <div ref={ref} className="absolute inset-0">
       {warm && (
         <Canvas
           frameloop={reducedMotion || !inView ? "never" : "always"}
-          dpr={[1, isMobile ? 1 : 1.25]}
+          dpr={weakGpu ? 1 : [1, isMobile ? 1 : 1.25]}
           camera={{ position: [0, 0, 6.2], fov: 42 }}
-          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          gl={{ antialias: !weakGpu, alpha: true, powerPreference: "high-performance" }}
         >
           <CoreScene progressRef={progressRef} />
           <WarmFrame />

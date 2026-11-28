@@ -1,0 +1,163 @@
+{
+  "dataset_id": "openaq_labeled",
+  "dataset_fingerprint": "d4d69e30395d56709a550d9e246dfc0450d8f94626e51d72594751b9c86d322b",
+  "n_sites_total": 4,
+  "n_sites_train": 3,
+  "n_sites_holdout": 1,
+  "holdout_fraction": 0.4,
+  "seed": 42,
+  "train_rows": 135,
+  "holdout_rows": 96,
+  "train_baselines_on_chronological_test": {
+    "persistence": {
+      "mae": 2.2596,
+      "rmse": 2.8771,
+      "bias": 0.0534,
+      "r2": 0.1452,
+      "n": 27
+    },
+    "climatology": {
+      "mae": 34.5128,
+      "rmse": 34.6528,
+      "bias": 34.5128,
+      "r2": -123.0019,
+      "n": 27
+    },
+    "moving_average": {
+      "mae": 2.326,
+      "rmse": 3.1644,
+      "bias": -0.5743,
+      "r2": -0.0341,
+      "n": 27
+    },
+    "linear_regression": {
+      "mae": 9.6361,
+      "rmse": 10.225,
+      "bias": 9.527,
+      "r2": -9.7964,
+      "n": 27
+    }
+  },
+  "spatial_holdout_results": {
+    "Johannesburg_-25.625702_27.851825": {
+      "city": "Johannesburg",
+      "latitude": -25.625702,
+      "longitude": 27.851825,
+      "n_rows": 96,
+      "date_start": "2023-05-06 00:00:00",
+      "date_end": "2023-08-27 00:00:00",
+      "baselines": {
+        "persistence": {
+          "mae": 25.8953,
+          "rmse": 33.7732,
+          "bias": -0.736,
+          "r2": -0.0329,
+          "n": 87
+        },
+        "climatology": {
+          "mae": 35.6013,
+          "rmse": 46.1766,
+          "bias": -27.9285,
+          "r2": -0.9107,
+          "n": 96
+        },
+        "moving_average": {
+          "mae": 47.8912,
+          "rmse": 58.2835,
+          "bias": -47.7596,
+          "r2": -2.0439,
+          "n": 96
+        },
+        "linear_regression": {
+          "mae": 33.2018,
+          "rmse": 41.5524,
+          "bias": -27.4991,
+          "r2": -0.5472,
+          "n": 96
+        }
+      }
+    }
+  },
+  "multihorizon_on_holdout": {
+    "Johannesburg_-25.625702_27.851825": {
+      "city": "Johannesburg",
+      "latitude": -25.625702,
+      "longitude": 27.851825,
+      "horizons": {
+        "h1": {
+          "horizon_steps": 1,
+          "n": 95,
+          "persistence": {
+            "mae": 30.1823,
+            "rmse": 43.7298,
+            "bias": -2.6395,
+            "r2": -0.7478,
+            "n": 86
+          },
+          "climatology": {
+            "mae": 0.0,
+            "rmse": 0.0,
+            "bias": 0.0,
+            "r2": 1.0,
+            "n": 95
+          }
+        },
+        "h3": {
+          "horizon_steps": 3,
+          "n": 93,
+          "persistence": {
+            "mae": 37.5785,
+            "rmse": 51.0272,
+            "bias": -3.9707,
+            "r2": -1.3292,
+            "n": 84
+          },
+          "climatology": {
+            "mae": 0.0,
+            "rmse": 0.0,
+            "bias": 0.0,
+            "r2": 1.0,
+            "n": 93
+          }
+        },
+        "h7": {
+          "horizon_steps": 7,
+          "n": 89,
+          "persistence": {
+            "mae": 32.4135,
+            "rmse": 44.9282,
+            "bias": -2.6418,
+            "r2": -0.7843,
+            "n": 81
+          },
+          "climatology": {
+            "mae": 0.0,
+            "rmse": 0.0,
+            "bias": 0.0,
+            "r2": 1.0,
+            "n": 89
+          }
+        },
+        "h14": {
+          "horizon_steps": 14,
+          "n": 82,
+          "persistence": {
+            "mae": 39.5845,
+            "rmse": 49.2982,
+            "bias": -6.3439,
+            "r2": -1.1082,
+            "n": 74
+          },
+          "climatology": {
+            "mae": 0.0,
+            "rmse": 0.0,
+            "bias": 0.0,
+            "r2": 1.0,
+            "n": 82
+          }
+        }
+      }
+    }
+  },
+  "version": "phase3.5-spatial-holdout-1.0"
+}

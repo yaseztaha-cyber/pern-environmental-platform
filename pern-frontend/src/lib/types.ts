@@ -43,7 +43,7 @@ export interface ComplianceTrend {
 }
 
 export interface ComplianceStats {
-  countries: number; frameworks: number; overallPct: number;
+  countries: number; frameworks: number; overallPct: number | null;
 }
 
 export interface WindForecast {

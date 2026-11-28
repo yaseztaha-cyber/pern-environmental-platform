@@ -109,9 +109,14 @@ def test_confidence_endpoint_delta_transform(tmp_path):
     main._artifact = None
     main._artifact_loaded = False
     client = TestClient(main.app)
+    # Every expected feature must be supplied — missing ones are an honest
+    # 422, never silently scored as 0.0.
+    supplied = {c: 1.0 for c in feats}
+    supplied["temperature"] = 25.0
+    supplied["day_of_year"] = 60
     r = client.post(
         "/v1/confidence",
-        json={"latitude": 30.0, "longitude": 31.0, "features": {"temperature": 25.0, "day_of_year": 60}},
+        json={"latitude": 30.0, "longitude": 31.0, "features": supplied},
     )
     body = r.json()
     assert r.status_code == 200

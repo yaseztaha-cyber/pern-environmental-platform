@@ -495,7 +495,9 @@ lib_deps = knolleary/PubSubClient@^2.8`,
   sensors["tmp"]  = readTemperature();
   sensors["hum"]  = readHumidity();
   sensors["ph"]   = readPH();
-  doc["timestamp"] = millis();
+  // timestamp: NTP-synced UTC epoch ms (e.g. time(nullptr) * 1000ULL).
+  // Do NOT send millis() — uptime would be stored as a 1970 date.
+  doc["timestamp"] = epochMillis();
 
   char buffer[256];
   serializeJson(doc, buffer);

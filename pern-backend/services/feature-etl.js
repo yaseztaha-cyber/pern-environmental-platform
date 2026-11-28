@@ -3,6 +3,13 @@
  * Builds aligned (location × time) feature vectors for the AI engine from
  * trusted external adapters and persists them to the feature_vectors table.
  * Target labels (ground truth) are attached later by label-extraction.
+ *
+ * Unit convention for `features`: values are stored in the units the source
+ * provider reports them in, WITHOUT conversion (this path feeds the ML
+ * pipeline, which expects provider scales): PM gases from CAMS/Open-Meteo
+ * µg/m³, POWER temperature °C / wind m/s / precipitation mm, OpenAQ as
+ * returned. Adapter outputs may carry `{value, unit}` metas — only the
+ * numeric value is stored.
  */
 const logger = require('../utils/logger');
 const db = require('../db');
@@ -30,8 +37,10 @@ function buildFeatureVector({ sample, featureGroup, sourceId, snapshot }) {
   const ts = sample.timestamp ? new Date(sample.timestamp) : new Date();
   const features = {};
   for (const [key, value] of Object.entries(sample || {})) {
-    if (['latitude', 'longitude', 'timestamp'].includes(key)) continue;
-    const n = parseFloat(value);
+    if (['latitude', 'longitude', 'timestamp', 'simulated', 'name'].includes(key)) continue;
+    // Adapters may declare units via { value, unit } metas — store the number.
+    const unwrapped = value !== null && typeof value === 'object' ? value.value : value;
+    const n = parseFloat(unwrapped);
     if (Number.isFinite(n)) features[key] = Math.round(n * 100) / 100;
   }
   const month = ts.getUTCMonth() + 1;
@@ -52,7 +61,9 @@ function buildFeatureVector({ sample, featureGroup, sourceId, snapshot }) {
     features,
     target: null,
     quality: SOURCE_TRUST[sourceId] ?? 0.5,
-    provenance: [sourceId],
+    // Contributor list; 'simulated' member marks synthetic adapter output so
+    // downstream training/eval never mistakes it for observations.
+    provenance: sample.simulated === true ? ['simulated', sourceId] : [sourceId],
   };
 }
 
@@ -62,39 +73,59 @@ async function runFeatureEtl(options = {}) {
   const snapshot = options.snapshot || `etl-${new Date().toISOString().slice(0, 10)}`;
   const points = options.points || gridPoints(bbox, step);
   let written = 0;
+  let skippedSimulated = 0;
   const failures = [];
 
   for (const [lat, lng] of points) {
     try {
       const ag = await power.fetchByGeo(lat, lng);
       const agRow = buildFeatureVector({ sample: { ...ag, latitude: lat, longitude: lng }, featureGroup: 'agriculture', sourceId: 'power', snapshot });
-      await db.saveFeatureVector(agRow);
-      written++;
+      // Synthetic adapter output is labeled by the adapter; it counts as
+      // skipped but is NEVER persisted as training data.
+      if (ag.simulated === true) {
+        skippedSimulated++;
+      } else {
+        await db.saveFeatureVector(agRow);
+        written++;
+      }
 
       const air = await openaq.fetchByLocation(lat, lng, 50);
       const airRow = buildFeatureVector({ sample: { ...air, latitude: lat, longitude: lng }, featureGroup: 'air', sourceId: 'openaq', snapshot });
-      await db.saveFeatureVector(airRow);
-      written++;
+      if (air.simulated === true) {
+        skippedSimulated++;
+      } else {
+        await db.saveFeatureVector(airRow);
+        written++;
+      }
 
       const camsAir = await cams.fetchByLocation(lat, lng);
       const camsRow = buildFeatureVector({ sample: { ...camsAir, latitude: lat, longitude: lng }, featureGroup: 'air', sourceId: 'cams', snapshot });
-      await db.saveFeatureVector(camsRow);
-      written++;
+      if (camsAir.simulated === true) {
+        skippedSimulated++;
+      } else {
+        await db.saveFeatureVector(camsRow);
+        written++;
+      }
 
       const nwp = await openMeteo.fetchByGeo(lat, lng);
       const nwpRow = buildFeatureVector({ sample: { ...nwp, latitude: lat, longitude: lng }, featureGroup: 'nwp', sourceId: 'open-meteo', snapshot });
-      await db.saveFeatureVector(nwpRow);
-      written++;
+      if (nwp.simulated === true) {
+        skippedSimulated++;
+      } else {
+        await db.saveFeatureVector(nwpRow);
+        written++;
+      }
     } catch (err) {
       failures.push({ lat, lng, error: err.message });
     }
   }
 
-  logger.info('[FeatureETL] run complete', { points: points.length, written, failures: failures.length });
+  logger.info('[FeatureETL] run complete', { points: points.length, written, skippedSimulated, failures: failures.length });
   return {
     timestamp: new Date().toISOString(),
     points: points.length,
     written,
+    skippedSimulated,
     failures,
     snapshot,
   };

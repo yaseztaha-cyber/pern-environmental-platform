@@ -8,7 +8,7 @@ const db = require('../db');
 const { requireRole } = require('../middleware/rbac');
 const { sendError } = require('../middleware/error-handler');
 
-router.post('/demo', requireRole('admin', 'manager'), async (req, res) => {
+router.post('/demo', requireRole('admin', 'supervisor'), async (req, res) => {
   try {
     // Seed demo devices
     await db.upsertDevice({ id: 'ESP32-Cairo-001', name: 'ESP32 Cairo Lab', type: 'ESP32', status: 'online', lastSeen: Date.now() });
@@ -31,7 +31,9 @@ router.post('/demo', requireRole('admin', 'manager'), async (req, res) => {
       await db.saveAutomationRule(r);
     }
 
-    // Seed some sensor readings
+    // Seed synthetic demo readings into the ISOLATED demo_readings table —
+    // never into the production measurement tables (F-05 remediation).
+    // Viewable via GET /api/seed/demo-readings, removable via DELETE.
     const devices = ['ESP32-Cairo-001', 'NodeMCU-Delta-02'];
     for (let i = 0; i < 20; i++) {
       const dev = devices[i % 2];
@@ -47,10 +49,31 @@ router.post('/demo', requireRole('admin', 'manager'), async (req, res) => {
           co2: Math.round(400 + Math.random() * 300),
         },
       };
-      await db.saveSensorReading(reading);
+      await db.saveDemoReading(reading);
     }
 
-    res.json({ success: true, message: 'Demo data seeded successfully' });
+    res.json({ success: true, message: 'Demo data seeded successfully (isolated demo_readings table; production measurements untouched)' });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// GET /api/seed/demo-readings — view the isolated synthetic demo dataset.
+router.get('/demo-readings', requireRole('admin', 'supervisor'), async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit) || 100, 500);
+    res.json(await db.getDemoReadings(limit));
+  } catch (err) {
+    sendError(res, err, 503);
+  }
+});
+
+// DELETE /api/seed/demo-readings — safe documented cleanup of demo data.
+// Only touches demo_readings; production tables are never affected.
+router.delete('/demo-readings', requireRole('admin', 'supervisor'), async (req, res) => {
+  try {
+    const deleted = await db.clearDemoReadings();
+    res.json({ success: true, deleted });
   } catch (err) {
     sendError(res, err);
   }

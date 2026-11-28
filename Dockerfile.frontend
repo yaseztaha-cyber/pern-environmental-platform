@@ -1,0 +1,44 @@
+# PERN Frontend - Multi-Stage Docker Build
+# Stage 1: Build
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY pern-frontend/package.json pern-frontend/package-lock.json* ./
+
+RUN npm ci
+
+COPY pern-frontend/ .
+
+# Vite reads VITE_* at BUILD time. The proxy target (and any other VITE_*
+# value) must be passed as a build argument -- never via a copied .env file
+# (see .dockerignore). Defaults to the local backend for dev builds.
+ARG VITE_PROXY_TARGET=http://localhost:3000
+ENV VITE_PROXY_TARGET=$VITE_PROXY_TARGET
+
+RUN npm run build
+
+# Stage 2: Production
+FROM nginx:alpine
+
+RUN addgroup -g 1001 -S pern && \
+    adduser -S pern -u 1001 -G pern
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY pern-frontend/nginx.conf /etc/nginx/conf.d/default.conf
+
+RUN chown -R pern:pern /usr/share/nginx/html && \
+    chown -R pern:pern /etc/nginx/conf.d && \
+    chown -R pern:pern /var/cache/nginx && \
+    chown -R pern:pern /var/log/nginx && \
+    touch /var/run/nginx.pid && \
+    chown pern:pern /var/run/nginx.pid
+
+USER pern
+
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://localhost:80/ > /dev/null 2>&1 || exit 1
+
+CMD ["nginx", "-g", "daemon off;"]

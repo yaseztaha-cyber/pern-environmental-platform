@@ -11,7 +11,6 @@ const logger = require('../utils/logger');
 const { callJSON } = require('./llm-client');
 const { withCache, cacheKey } = require('./ai-cache');
 const complianceEngine = require('./compliance-engine');
-const trustEngine = require('./trust-engine');
 const {
   SENSOR_THRESHOLDS,
   assessSensorStatus,
@@ -71,7 +70,11 @@ async function getBriefingImpl({ deviceId, limit = 60, lat, lng, countryCode }) 
   }
   const compliance = complianceEngine.checkCompliance(cc, complianceInput);
 
-  const confidence = trustEngine.computeConfidence('physical', { parameters: Object.fromEntries(Object.entries(current).map(([k, v]) => [k, { value: v }])) }, []);
+  // No phantom confidence computation here: scoring a shapeless synthetic
+  // reading against the physical hierarchy used to emit a constant ~0.84
+  // ("measured" trust with zero evidence). With no device reading evaluated,
+  // confidence is honestly null.
+  const confidence = null;
 
   const affected = assessments.filter(a => a.level !== 'normal').map(a => a.sensor);
   const references = (affected.length > 0
@@ -87,7 +90,7 @@ async function getBriefingImpl({ deviceId, limit = 60, lat, lng, countryCode }) 
     anomalies: anomalies.length,
     risingSensors: risingKeys,
     compliance,
-    confidence: confidence.overall,
+    confidence: null,
     dataQuality: { readings: rowsSafe.length, sensors: assessments.length },
   };
 
@@ -135,9 +138,9 @@ Base every statement on these numbers. If no readings, say so.`;
     risingSensors: risingKeys,
     compliance,
     confidence: {
-      overall: confidence.overall,
-      source: 'physical',
-      note: anomalies.length > 0 ? 'Some readings deviate from recent baselines.' : 'Readings consistent with recent baselines.',
+      overall: null,
+      source: null,
+      note: 'no device reading evaluated',
     },
     highlights: llmNarrative?.highlights || buildHighlights({ assessments, anomalies, compliance, rowsSafe }),
     concerns: llmNarrative?.concerns || buildConcerns({ assessments, anomalies, compliance }),

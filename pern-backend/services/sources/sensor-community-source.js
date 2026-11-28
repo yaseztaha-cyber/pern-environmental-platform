@@ -11,6 +11,7 @@ function _simulate(lat, lng) {
     (Math.abs(lat - 30) < 5 && Math.abs(lng - 31) < 3) ? 0.9 : 0.5
   ));
   return {
+    simulated: true,
     pm25: 12 + urbanFactor * 35,
     pm10: 20 + urbanFactor * 50,
     temperature: 22 + Math.random() * 8,
@@ -21,6 +22,7 @@ function _simulate(lat, lng) {
 
 function _normalize(raw) {
   return {
+    simulated: raw.simulated === true,
     pm25: raw.pm25 ?? null,
     pm10: raw.pm10 ?? null,
     temperature: raw.temperature ?? null,
@@ -31,8 +33,10 @@ function _normalize(raw) {
 
 async function fetchByBox(north, south, east, west) {
   try {
+    // Real API: GET /airrohr/v1/filter/box={lat1,lon1,lat2,lon2} (the old
+    // /box/area/ route no longer exists and always returned 404).
     const res = await fetch(
-      `https://data.sensor.community/airrohr/v1/box/area/${south},${north},${west},${east}?format=json`,
+      `https://data.sensor.community/airrohr/v1/filter/box=${south},${west},${north},${east}`,
       { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) }
     );
     if (!res.ok) throw new Error(`Sensor.Community HTTP ${res.status}`);

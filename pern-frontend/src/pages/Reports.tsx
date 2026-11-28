@@ -4,27 +4,43 @@ import { useI18n } from '../lib/i18n';
 import jsPDF from 'jspdf';
 import { FileSpreadsheet, FileText, Download, Loader2, Check, BarChart3, Wind } from 'lucide-react';
 import { apiClient } from '../lib/api-client';
+import { useToast } from '../components/Toast';
 import { PageHeader, Btn, Card, SectionTitle } from '../components/ui';
 
 export default function ReportsPage() {
   const { data } = useData();
   const { t } = useI18n();
+  const { toast } = useToast();
   const [generating, setGenerating] = useState<string | null>(null);
   const [exported, setExported] = useState<string | null>(null);
-  const [complianceStats, setComplianceStats] = useState<{ countries: number; frameworks: number; overallPct: number } | null>(null);
+  const [complianceStats, setComplianceStats] = useState<{ countries: number; frameworks: number; overallPct: number | null } | null>(null);
   const [complianceTrends, setComplianceTrends] = useState<Array<{ country: string; compliance: number; framework: string }>>([]);
   const [windData, setWindData] = useState<Array<{ speed: number; direction: number; time: string }>>([]);
+  const [windSource, setWindSource] = useState<'open-meteo' | 'simulated' | 'unavailable' | null>(null);
 
   useEffect(() => {
     apiClient.get('/v3/compliance/stats').then((r: any) => {
-      if (r) setComplianceStats({ countries: r.countries ?? 0, frameworks: r.frameworks ?? 0, overallPct: r.overallPct ?? r.averageCompliance ?? 0 });
+      if (r) setComplianceStats({ countries: r.unique_countries ?? 0, frameworks: r.frameworks ?? 0, overallPct: r.overall_pct ?? null });
     }).catch(() => {});
     apiClient.get('/v3/compliance/trends').then((r: any) => {
-      if (Array.isArray(r)) setComplianceTrends(r);
+      // Per-country rows come from the summary's `by_country` aggregation.
+      if (r && Array.isArray(r.by_country)) setComplianceTrends(r.by_country);
     }).catch(() => {});
     apiClient.get('/v3/wind/forecast').then((r: any) => {
-      if (Array.isArray(r)) setWindData(r.map((w: any) => ({ speed: w.speed, direction: w.direction, time: w.time || w.timestamp || '' })));
-    }).catch(() => {});
+      // Only a verified upstream forecast may be presented as a forecast.
+      // The engine's random fallback is marked `source:'simulated'` and must
+      // never be rendered as real wind data (F-05/F-12 honesty).
+      if (r && r.source === 'open-meteo' && Array.isArray(r.hourly)) {
+        setWindData(r.hourly
+          .filter((w: any) => Number.isFinite(Number(w.wind_speed)))
+          .map((w: any) => ({ speed: Number(w.wind_speed), direction: Number(w.wind_direction) || 0, time: w.time || '' })));
+        setWindSource('open-meteo');
+      } else if (r && r.source === 'simulated') {
+        setWindSource('simulated');
+      } else {
+        setWindSource('unavailable');
+      }
+    }).catch(() => setWindSource('unavailable'));
   }, []);
 
   const generatePDF = async (type: string) => {
@@ -73,7 +89,7 @@ export default function ReportsPage() {
         y += 7;
         doc.text(t('reports.pdfFrameworksTracked', 'Frameworks tracked: {count}', { count: complianceStats.frameworks }), 25, y);
         y += 7;
-        doc.text(t('reports.pdfAvgCompliance', 'Average Compliance: {pct}%', { pct: complianceStats.overallPct }), 25, y);
+        doc.text(t('reports.pdfAvgCompliance', 'Average Compliance: {pct}%', { pct: complianceStats.overallPct != null ? complianceStats.overallPct : '—' }), 25, y);
         y += 10;
         if (complianceTrends.length > 0) {
           doc.setFontSize(12);
@@ -86,16 +102,31 @@ export default function ReportsPage() {
         }
       }
 
-      if ((type === 'wind' || type === 'comprehensive') && windData.length > 0) {
-        y += windData.length > 0 ? complianceTrends.length * 6 + 15 : 15;
-        doc.setFontSize(14);
-        doc.text(t('reports.pdfWindForecast', 'Wind Forecast'), 20, y);
-        y += 8;
-        windData.slice(0, 6).forEach((w, i) => {
-          doc.setFontSize(10);
-          const windTime = w.time || t('reports.period', 'Period {n}', { n: i + 1 });
-          doc.text(t('reports.windEntry', '{time}: {speed} m/s, {direction}° direction', { time: windTime, speed: w.speed.toFixed(1), direction: w.direction }), 25, y + (i * 6));
-        });
+      if (type === 'wind' || type === 'comprehensive') {
+        if (windData.length > 0) {
+          y += complianceTrends.length * 6 + 15;
+          doc.setFontSize(14);
+          doc.text(t('reports.pdfWindForecast', 'Wind Forecast'), 20, y);
+          y += 8;
+          windData.slice(0, 6).forEach((w, i) => {
+            doc.setFontSize(10);
+            const windTime = w.time || t('reports.period', 'Period {n}', { n: i + 1 });
+            const speed = Number(w.speed);
+            const direction = Number(w.direction);
+            doc.text(t('reports.windEntry', '{time}: {speed} m/s, {direction}° direction', {
+              time: windTime,
+              speed: Number.isFinite(speed) ? speed.toFixed(1) : '—',
+              direction: Number.isFinite(direction) ? direction : '—',
+            }), 25, y + (i * 6));
+          });
+        } else if (type === 'wind') {
+          y += 15;
+          doc.setFontSize(14);
+          doc.text(t('reports.pdfWindForecast', 'Wind Forecast'), 20, y);
+          y += 8;
+          doc.setFontSize(11);
+          doc.text(t('reports.pdfWindUnavailable', 'Forecast unavailable — no verified forecast data was available.'), 25, y);
+        }
       }
 
       doc.setFontSize(10);
@@ -104,6 +135,7 @@ export default function ReportsPage() {
       doc.save(`PERN-${type}-Report-${date.replace(/\//g, '-')}.pdf`);
     } catch (err) {
       console.error('PDF generation failed:', err);
+      toast(t('reports.pdfFailed', 'PDF generation failed — no file was downloaded.'), 'error');
     } finally {
       setGenerating(null);
     }
@@ -120,6 +152,7 @@ export default function ReportsPage() {
       setTimeout(() => setExported(null), 2000);
     } catch (err) {
       console.error('CSV export failed:', err);
+      toast(err instanceof Error ? err.message : t('reports.csvFailed', 'CSV export failed — no file was downloaded.'), 'error');
     }
   };
 
@@ -150,7 +183,7 @@ export default function ReportsPage() {
           { type: 'water', label: t('reports.card.water', 'Water Quality'), desc: t('reports.card.waterDesc', 'WQI + Virtual Sensors'), bg: 'bg-[var(--cyan-dim)]', fg: 'text-[var(--cyan)]', icon: <FileText size={18} /> },
           { type: 'air', label: t('reports.card.air', 'Air Quality'), desc: t('reports.card.airDesc', 'AQI + Pollutant Analysis'), bg: 'bg-[var(--emerald-dim)]', fg: 'text-[var(--emerald)]', icon: <FileText size={18} /> },
           { type: 'compliance', label: t('reports.card.compliance', 'Compliance'), desc: complianceStats ? t('reports.compliance.countries', '{countries} countries, {frameworks} frameworks', { countries: complianceStats.countries, frameworks: complianceStats.frameworks }) : t('reports.compliance.standards', 'WHO / EPA / Egypt'), bg: 'bg-[rgba(167,139,250,0.12)]', fg: 'text-[var(--violet)]', icon: <BarChart3 size={18} /> },
-          { type: 'wind', label: t('reports.card.wind', 'Wind Forecast'), desc: windData.length > 0 ? t('reports.wind.periods', '{count} forecast periods', { count: windData.length }) : t('reports.wind.fallback', 'Speed / Direction'), bg: 'bg-[var(--amber-dim)]', fg: 'text-[var(--amber)]', icon: <Wind size={18} /> },
+          { type: 'wind', label: t('reports.card.wind', 'Wind Forecast'), desc: windData.length > 0 ? t('reports.wind.periods', '{count} forecast periods', { count: windData.length }) : windSource && windSource !== 'open-meteo' ? t('reports.wind.unavailable', 'Forecast unavailable') : t('reports.wind.fallback', 'Speed / Direction'), bg: 'bg-[var(--amber-dim)]', fg: 'text-[var(--amber)]', icon: <Wind size={18} /> },
           { type: 'risk', label: t('reports.card.risk', 'Risk Assessment'), desc: t('reports.card.riskDesc', 'Environmental Risk Score'), bg: 'bg-[var(--rose-dim)]', fg: 'text-[var(--rose)]', icon: <FileText size={18} /> },
           { type: 'vulnerable', label: t('reports.card.vulnerable', 'Vulnerable Groups'), desc: t('reports.card.vulnerableDesc', 'Sensitivity Analysis'), bg: 'bg-[var(--amber-dim)]', fg: 'text-[var(--amber)]', icon: <FileText size={18} /> },
           { type: 'comprehensive', label: t('reports.card.comprehensive', 'Comprehensive'), desc: t('reports.card.comprehensiveDesc', 'All metrics combined'), bg: 'bg-[rgba(34,211,238,0.08)]', fg: 'text-[var(--cyan)]', icon: <FileText size={18} /> },
@@ -209,7 +242,7 @@ export default function ReportsPage() {
             </div>
           </div>
           <Btn variant="primary" onClick={() => downloadCSV('alerts')} className="w-full">
-            {exported === 'alerts' ? <><Check size={14} /> Downloaded!</> : <><Download size={14} /> Download CSV</>}
+            {exported === 'alerts' ? <><Check size={14} /> {t('reports.downloaded', 'Downloaded!')}</> : <><Download size={14} /> {t('reports.downloadCsv', 'Download CSV')}</>}
           </Btn>
         </Card>
       </div>

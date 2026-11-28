@@ -1,0 +1,103 @@
+{
+  "track": "anomaly-detector-baseline",
+  "date": "2026-10-23",
+  "data": {
+    "file": "pern-ai/data/real_history_5y.csv",
+    "provenance": "external_observation (archives)",
+    "note": "injected events are SYNTHETIC, EVALUATION ONLY, excluded from clean stats"
+  },
+  "served_mirror": "rolling 50-window population-std, min 10, z>3.0 (pern-backend/services/anomaly-detector.js)",
+  "robust_variant": "modified z (MAD*1.4826), |z_m|>3.5 (frontend live-mode pipeline semantics)",
+  "results": {
+    "temperature|zscore3.0": {
+      "false_alarms_per_10k": 0.0,
+      "precision": 1.0,
+      "recall": 0.5,
+      "median_delay_steps": 0.0,
+      "clean_flags": 0,
+      "clean_steps": 5599,
+      "events": 128,
+      "detected": 64
+    },
+    "temperature|mad3.5": {
+      "false_alarms_per_10k": 91.43,
+      "precision": 0.8474,
+      "recall": 0.7969,
+      "median_delay_steps": 0.0,
+      "clean_flags": 49,
+      "clean_steps": 5359,
+      "events": 128,
+      "detected": 102
+    },
+    "temperature|hybrid_zandmad": {
+      "false_alarms_per_10k": 0.0,
+      "precision": 1.0,
+      "recall": 0.5,
+      "median_delay_steps": 0.0,
+      "clean_flags": 0,
+      "clean_steps": 5599,
+      "events": 128,
+      "detected": 64
+    },
+    "humidity|zscore3.0": {
+      "false_alarms_per_10k": 50.04,
+      "precision": 0.6667,
+      "recall": 0.4375,
+      "median_delay_steps": 0.0,
+      "clean_flags": 28,
+      "clean_steps": 5596,
+      "events": 128,
+      "detected": 56
+    },
+    "humidity|mad3.5": {
+      "false_alarms_per_10k": 87.3,
+      "precision": 0.7363,
+      "recall": 0.5469,
+      "median_delay_steps": 0.0,
+      "clean_flags": 48,
+      "clean_steps": 5498,
+      "events": 128,
+      "detected": 70
+    },
+    "humidity|hybrid_zandmad": {
+      "false_alarms_per_10k": 50.04,
+      "precision": 0.6667,
+      "recall": 0.4375,
+      "median_delay_steps": 0.0,
+      "clean_flags": 28,
+      "clean_steps": 5596,
+      "events": 128,
+      "detected": 56
+    },
+    "wind_speed|zscore3.0": {
+      "false_alarms_per_10k": 34.04,
+      "precision": 0.8061,
+      "recall": 0.5312,
+      "median_delay_steps": 0.0,
+      "clean_flags": 19,
+      "clean_steps": 5582,
+      "events": 128,
+      "detected": 68
+    },
+    "wind_speed|mad3.5": {
+      "false_alarms_per_10k": 39.43,
+      "precision": 0.7822,
+      "recall": 0.5391,
+      "median_delay_steps": 0.0,
+      "clean_flags": 22,
+      "clean_steps": 5579,
+      "events": 128,
+      "detected": 69
+    },
+    "wind_speed|hybrid_zandmad": {
+      "false_alarms_per_10k": 34.04,
+      "precision": 0.8061,
+      "recall": 0.5312,
+      "median_delay_steps": 0.0,
+      "clean_flags": 19,
+      "clean_steps": 5582,
+      "events": 128,
+      "detected": 68
+    }
+  }
+}

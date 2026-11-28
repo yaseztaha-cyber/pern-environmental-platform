@@ -1,0 +1,16 @@
+{
+  "description": "Cross-runtime parity vectors for the Scientific EHI composite score. Backend locks pern-backend/lib/scientific-ehi.js (server-side derivation port); frontend locks pern-frontend/src/lib/scientific-ehi.ts calculateScientificEHI (weights 30/25/20/15/10 — engineering choice, sub-index math with weight redistribution, score clamp 18-96). Category bands come from the shared ehiCategory mapping (see ehi-aqi.json). Locked by __tests__/scientific-ehi-parity.test.js and src/__tests__/ehi-subindex-parity.test.ts.",
+  "vectors": [
+    { "readings": { "pm25": 27, "ph": 7.91, "co2": 560, "hum": 62, "tmp": 27 }, "score": 76, "category": "Good", "weightCovered": 0.75, "included": ["pm25", "ph", "tmp", "hum", "co2"], "missing": ["tds", "dO"] },
+    { "readings": { "pm25": 12, "ph": 7.2, "tds": 480, "dO": 7, "tmp": 24, "hum": 55, "co2": 520 }, "score": 85, "category": "Excellent", "weightCovered": 1, "included": ["pm25", "ph", "tds", "dO", "tmp", "hum", "co2"], "missing": [] },
+    { "readings": { "pm25": 100 }, "score": 28, "category": "Poor", "weightCovered": 0.3, "included": ["pm25"], "missing": ["ph", "tds", "dO", "tmp", "hum", "co2"] },
+    { "readings": { "tmp": 31, "hum": 90 }, "score": 61, "category": "Good", "weightCovered": 0.35, "included": ["tmp", "hum"], "missing": ["pm25", "ph", "tds", "dO", "co2"] },
+    { "readings": { "co2": 1200 }, "score": 30, "category": "Poor", "weightCovered": 0.1, "included": ["co2"], "missing": ["pm25", "ph", "tds", "dO", "tmp", "hum"] },
+    { "readings": { "pm25": 400 }, "score": 18, "category": "Critical", "weightCovered": 0.3, "included": ["pm25"], "missing": ["ph", "tds", "dO", "tmp", "hum", "co2"] },
+    { "readings": { "pm25": 9.5 }, "score": 80, "category": "Excellent", "weightCovered": 0.3, "included": ["pm25"], "missing": ["ph", "tds", "dO", "tmp", "hum", "co2"] }
+  ],
+  "emptyResult": [
+    { "readings": {}, "expected": null },
+    { "readings": { "lar": 12 }, "expected": null }
+  ]
+}

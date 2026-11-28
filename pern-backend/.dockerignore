@@ -1,0 +1,11 @@
+# Secrets must never bake into images (F-06 remediation).
+.env
+.env.local
+.env.*.local
+# Logs and local runtime state.
+*.log
+# Dependencies are installed inside the image, never copied.
+node_modules
+# Tests stay out of production images.
+__tests__
+coverage

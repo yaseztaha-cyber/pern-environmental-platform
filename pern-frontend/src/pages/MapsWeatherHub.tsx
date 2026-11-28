@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Map, CloudRain, Wind, Satellite, Navigation } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
-import MapPage from './Map';
+import GlobalSensorMap from '../components/GlobalSensorMap';
 import WeatherPage from './Weather';
 import PlumeMap from './PlumeMap';
 import GlobalSensorsV3 from './GlobalSensorsV3';
@@ -44,7 +44,7 @@ export default function MapsWeatherHub() {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.15 }}
         >
-          {activeTab === 'map' && <MapPage />}
+          {activeTab === 'map' && <GlobalSensorMap />}
           {activeTab === 'weather' && <WeatherPage />}
           {activeTab === 'plume' && <PlumeMap />}
           {activeTab === 'globalv3' && <GlobalSensorsV3 />}

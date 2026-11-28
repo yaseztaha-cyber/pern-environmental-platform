@@ -183,7 +183,9 @@ describe('Brute Force Protection', () => {
     let next6 = 0;
     mw({ ip, headers: {} }, res6, () => { next6++; });
     expect(res6.statusCode).toBe(429);
-    expect(res6.body.retryAfter).toBeGreaterThan(0);
+    expect(res6.body.success).toBe(false);
+    expect(res6.body.error.code).toBe('RATE_LIMITED');
+    expect(res6.body.error.details.retryAfter).toBeGreaterThan(0);
     expect(next6).toBe(0);
   });
 
@@ -274,15 +276,36 @@ describe('authenticateToken', () => {
     expect(nextCalled).toBe(false);
   });
 
-  it('attaches dev-user and org/user context when not enforced', async () => {
+  it('rejects unauthenticated context when demo is not opted in (no silent admin)', async () => {
     process.env.ENFORCE_AUTH = 'false';
+    delete process.env.DEMO_MODE;
     const { authenticateToken } = require('../auth');
     const req = { headers: { 'x-organization-id': 'org-1', 'x-user-id': 'user-1' } };
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
     let nextCalled = false;
-    await authenticateToken(req, {}, () => { nextCalled = true; });
-    expect(nextCalled).toBe(true);
-    expect(req.user).toEqual(expect.objectContaining({ sub: 'dev-user', role: 'admin' }));
-    expect(req.orgId).toBe('org-1');
-    expect(req.userId).toBe('user-1');
+    await authenticateToken(req, res, () => { nextCalled = true; });
+    expect(nextCalled).toBe(false);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(req.user).toBeUndefined();
+  });
+
+  it('grants labeled demo identity on loopback with explicit opt-in', async () => {
+    process.env.ENFORCE_AUTH = 'false';
+    process.env.DEMO_MODE = 'true';
+    try {
+      const { authenticateToken } = require('../auth');
+      const req = {
+        headers: { 'x-organization-id': 'org-1', 'x-user-id': 'user-1' },
+        socket: { remoteAddress: '127.0.0.1' },
+      };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+      let nextCalled = false;
+      await authenticateToken(req, res, () => { nextCalled = true; });
+      expect(nextCalled).toBe(true);
+      expect(req.user).toEqual(expect.objectContaining({ sub: 'demo-user', demo: true }));
+      expect(req.userId).toBe('demo-user');
+    } finally {
+      delete process.env.DEMO_MODE;
+    }
   });
 });

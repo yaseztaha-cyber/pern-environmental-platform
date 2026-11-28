@@ -20,8 +20,11 @@ async function refreshAccessToken(): Promise<boolean> {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     try {
+      // Only replace a session that still exists: if the token was cleared
+      // (e.g. logout) while this refresh was in flight, do not resurrect it.
+      const hadToken = sessionStorage.getItem(TOKEN_KEY);
       const token = await refreshToken();
-      if (token) {
+      if (token && hadToken && sessionStorage.getItem(TOKEN_KEY) === hadToken) {
         sessionStorage.setItem(TOKEN_KEY, token);
         return true;
       }
@@ -153,7 +156,10 @@ class APIClient {
   }
   getDeviceReadings(id: string, limit = 50) { return this.get<any[]>(`/devices/${id}/readings?limit=${limit}`); }
   getDeviceHealth(id: string) { return this.get<any>(`/devices/${id}/health`); }
+  getDeviceHealthStatus(id: string) { return this.get<any>(`/devices/${id}/health-status`); }
+  updateDeviceStatus(id: string, status: string, reason?: string) { return this.put<any>(`/devices/${id}/status`, { status, reason }); }
   getDeviceHealthHistory(id: string, limit = 50) { return this.get<any[]>(`/devices/${id}/health/history?limit=${limit}`); }
+  getDevicesHealthSummary() { return this.get<any[]>('/devices/health-summary'); }
   sendActuatorCommand(id: string, actuator: string, action: string, params?: Record<string, unknown>) {
     return this.post<any>(`/devices/${id}/actuator`, { actuator, command: action, params: params || {} });
   }
@@ -228,7 +234,15 @@ class APIClient {
   async downloadCSV(url: string, filename: string): Promise<void> {
     const response = await fetch(url, { headers: this.getAuthHeaders() });
     if (!response.ok) {
-      throw new Error(`Export failed: ${response.status} ${response.statusText}`);
+      // F-12: surface the server's reason (e.g. EXPORT_EMPTY) instead of a
+      // generic status string, so callers can show an honest error.
+      let detail = `${response.status} ${response.statusText}`;
+      try {
+        const body = await response.json();
+        const msg = body?.error?.message ?? body?.message;
+        if (typeof msg === 'string' && msg) detail = msg;
+      } catch { /* non-JSON error body — keep status text */ }
+      throw new Error(`Export failed: ${detail}`);
     }
     const blob = await response.blob();
     const objectUrl = URL.createObjectURL(blob);
@@ -283,6 +297,7 @@ class APIClient {
 
   // ===================== Users / Orgs =====================
   getUsers(orgId?: string) { return this.get<any[]>(`/users${orgId ? `?orgId=${orgId}` : ''}`); }
+  deleteUser(id: string) { return this.delete<any>(`/users/${id}`); }
   getOrganizations() { return this.get<any[]>('/organizations'); }
 
   // ===================== AI Tools =====================
@@ -304,6 +319,12 @@ class APIClient {
   askCopilot(data: any) { return this.post<any>('/ai-tools/copilot', data); }
   pernForecast(data: any) { return this.post<any>('/ai-tools/forecast', data); }
 
+  // ===================== Derived Virtual Sensor Forecasting =====================
+  getDerivedForecastSensors() { return this.get<any[]>('/derived-forecast/sensors'); }
+  getDerivedForecastSensor(id: string) { return this.get<any>(`/derived-forecast/sensors/${id}`); }
+  generateDerivedForecast(data: any) { return this.post<any>('/derived-forecast/generate', data); }
+  evaluateDerivedFormula(data: any) { return this.post<any>('/derived-forecast/evaluate', data); }
+
   // ===================== Device API Keys =====================
   issueDeviceApiKey(deviceId: string) { return this.post<any>(`/devices/${deviceId}/api-key`, {}); }
   revokeDeviceApiKey(deviceId: string) { return this.post<any>(`/devices/${deviceId}/api-key/revoke`, {}); }
@@ -320,6 +341,7 @@ class APIClient {
 
   // ===================== Seed =====================
   seedDemoData() { return this.post<any>('/seed/demo', {}); }
+  getDemoReadings(limit = 200) { return this.get<any[]>(`/seed/demo-readings?limit=${limit}`); }
 
   // ===================== Health =====================
   getHealth() { return this.get<any>('/health'); }
@@ -332,6 +354,104 @@ class APIClient {
   saveNotificationPreferences(userId: string, prefs: any) { return this.post<any>('/notifications/preferences', { userId, ...prefs }); }
   deleteNotificationPreference(userId: string, channel: string) { return this.delete<any>(`/notifications/preferences/${userId}/${channel}`); }
   sendTestNotification(payload: any) { return this.post<any>('/notifications/send', payload); }
+
+  // ===================== Research: Experiments =====================
+  researchHealth() { return this.get<any>('/research/health'); }
+  listExperiments(params?: { limit?: number; offset?: number; status?: string }) {
+    const q = new URLSearchParams();
+    if (params?.limit) q.set('limit', String(params.limit));
+    if (params?.offset) q.set('offset', String(params.offset));
+    if (params?.status) q.set('status', params.status);
+    return this.get<any>(`/research/experiments?${q.toString()}`);
+  }
+  getExperiment(id: string) { return this.get<any>(`/research/experiments/${id}`); }
+  createExperiment(body: any) { return this.post<any>('/research/experiments', body); }
+  updateExperimentStatus(id: string, status: string, results?: any) {
+    return this.put<any>(`/research/experiments/${id}/status`, { status, results });
+  }
+  checkExperimentEligibility(body: any) { return this.post<any>('/research/experiments/eligibility', body); }
+  executeExperiment(id: string) { return this.post<any>(`/research/experiments/${id}/execute`, {}); }
+  getExperimentResults(id: string) { return this.get<any>(`/research/experiments/${id}/results`); }
+  reproduceExperiment(id: string) { return this.post<any>(`/research/experiments/${id}/reproduce`, {}); }
+
+  // ===================== Research: Data Quality =====================
+  assessDataQuality(observations: any[]) { return this.post<any>('/research/data-quality/assess', { observations }); }
+  assessSensorHealth(sensorId: string, observations: any[], calibrationAgeDays?: number) {
+    return this.post<any>('/research/data-quality/sensor-health', { sensorId, observations, calibrationAgeDays });
+  }
+
+  // ===================== Research: Calibration =====================
+  fitLinearCalibration(pairedData: Array<{ x: number; y: number }>) {
+    return this.post<any>('/research/calibration/fit-linear', { pairedData });
+  }
+  compareCalibrationModels(pairedData: Array<{ x: number; y: number }>) {
+    return this.post<any>('/research/calibration/compare', { pairedData });
+  }
+
+  // ===================== Research: Virtual Sensors =====================
+  validateVirtualSensorEligibility(target: string, inputs: string[], labels: number) {
+    return this.post<any>('/research/virtual-sensors/validate-eligibility', { target, inputs, labels });
+  }
+  getVirtualSensorTypes() { return this.get<any>('/research/virtual-sensors/types'); }
+
+  // ===================== Research: Cross-Sensor =====================
+  computeCrossSensorCorrelation(sensorData: any) { return this.post<any>('/research/cross-sensor/correlation', { sensorData }); }
+  detectCrossSensorInconsistency(sensorData: any) { return this.post<any>('/research/cross-sensor/inconsistency', { sensorData }); }
+
+  // ===================== Research: Priority =====================
+  prioritizeExperiments(experiments: any[]) { return this.post<any>('/research/priority/rank', { experiments }); }
+
+  // ===================== Research: Model Governance =====================
+  registerModel(body: any) { return this.post<any>('/research/models/register', body); }
+  listModels(params?: { limit?: number; offset?: number; status?: string; target?: string }) {
+    const q = new URLSearchParams();
+    if (params?.limit) q.set('limit', String(params.limit));
+    if (params?.offset) q.set('offset', String(params.offset));
+    if (params?.status) q.set('status', params.status);
+    if (params?.target) q.set('target', params.target);
+    return this.get<any>(`/research/models?${q.toString()}`);
+  }
+  promoteModel(id: string, evidence: any) { return this.post<any>(`/research/models/${id}/promote`, { evidence }); }
+
+  // ===================== Research: Datasets =====================
+  registerDataset(userId: string, body: any) { return this.post<any>('/research/datasets/register', { userId, ...body }); }
+  listDatasets() { return this.get<any>('/research/datasets'); }
+
+  // ===================== Research: Benchmarks =====================
+  runBenchmark(userId: string, body: any) { return this.post<any>('/research/benchmarks/run', { userId, ...body }); }
+  listBenchmarks(params?: { status?: string; dataset_id?: string; target_variable?: string; search?: string; limit?: number; offset?: number }) {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    if (params?.dataset_id) q.set('dataset_id', params.dataset_id);
+    if (params?.target_variable) q.set('target_variable', params.target_variable);
+    if (params?.search) q.set('search', params.search);
+    if (params?.limit != null) q.set('limit', String(params.limit));
+    if (params?.offset != null) q.set('offset', String(params.offset));
+    const qs = q.toString();
+    return this.get<any[]>(`/research/benchmarks${qs ? `?${qs}` : ''}`);
+  }
+  getBenchmark(id: string) { return this.get<any>(`/research/benchmarks/${id}`); }
+
+  // ===================== Public Benchmark Results (read-only) =====================
+  // Published, completed results only. No researcher permissions required.
+  listPublishedBenchmarks(params?: { dataset_id?: string; target_variable?: string; benchmark_type?: string; search?: string; limit?: number; offset?: number }) {
+    const q = new URLSearchParams();
+    if (params?.dataset_id) q.set('dataset_id', params.dataset_id);
+    if (params?.target_variable) q.set('target_variable', params.target_variable);
+    if (params?.benchmark_type) q.set('benchmark_type', params.benchmark_type);
+    if (params?.search) q.set('search', params.search);
+    if (params?.limit != null) q.set('limit', String(params.limit));
+    if (params?.offset != null) q.set('offset', String(params.offset));
+    const qs = q.toString();
+    return this.get<any[]>(`/public/benchmarks${qs ? `?${qs}` : ''}`);
+  }
+  getPublishedBenchmark(id: string) { return this.get<any>(`/public/benchmarks/${id}`); }
+
+  // ===================== Research: Artifacts =====================
+  registerArtifact(body: any) { return this.post<any>('/research/artifacts/register', body); }
+  verifyArtifact(artifactPath: string, expectedChecksum: string) {
+    return this.post<any>('/research/artifacts/verify', { artifactPath, expectedChecksum });
+  }
 }
 
 export const apiClient = new APIClient();

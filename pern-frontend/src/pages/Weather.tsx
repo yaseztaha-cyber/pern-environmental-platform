@@ -114,15 +114,27 @@ export default function WeatherPage() {
 
   useEffect(() => {
     apiClient.get('/v3/wind/forecast').then((r: any) => {
-      if (Array.isArray(r)) setWindForecast(r.map((w: any) => ({ speed: w.speed, direction: w.direction, time: w.time || w.timestamp || '' })));
+      // Only verified open-meteo forecast rows may be shown; simulated
+      // fallback data is never presented as a forecast.
+      if (r && r.source === 'open-meteo' && Array.isArray(r.hourly)) {
+        setWindForecast(r.hourly
+          .filter((w: any) => Number.isFinite(Number(w.wind_speed)))
+          .map((w: any) => ({ speed: Number(w.wind_speed), direction: Number(w.wind_direction) || 0, time: w.time || '' })));
+      }
     }).catch(() => {});
   }, []);
 
-  const aqi = useMemo(() => {
+  const aqi = useMemo<number | null>(() => {
     const p = data.physical;
-    return epaAQIMulti({ pm25: p.pm25, pm10: p.pm10, no2: p.no2, so2: p.so2, co: p.co });
+    // AQI is null with zero pollutant inputs — shown as "—", never a fake 0.
+    if (!['pm25', 'pm10', 'no2', 'o3', 'so2', 'co'].some(k => p[k] !== undefined)) return null;
+    // CO arrives ppb-canonical (lib/units.ts) and the EPA CO table is ppm.
+    return epaAQIMulti({
+      pm25: p.pm25, pm10: p.pm10, no2: p.no2, o3: p.o3, so2: p.so2,
+      co: p.co != null ? p.co / 1000 : undefined,
+    });
   }, [data.physical]);
-  const aqiCat = useMemo(() => aqiCategory(aqi), [aqi]);
+  const aqiCat = useMemo(() => (aqi != null ? aqiCategory(aqi) : null), [aqi]);
 
   const wmo = weather ? WMO_CODES[weather.current.weatherCode] || { label: t('weather.wmo.unknown', 'Unknown'), icon: '❓' } : null;
 
@@ -238,7 +250,7 @@ export default function WeatherPage() {
               <SectionTitle><span className="flex items-center gap-2"><WindIcon size={16} className="text-[var(--amber)]" />{t('weather.windForecast', 'Wind Forecast (PERN v3)')}</span></SectionTitle>
               <div className="h-48">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={windForecast.map(w => ({ ...w, label: w.time ? new Date(w.time).getHours().toString().padStart(2,'0')+':00' : '', speedKmh: (w.speed * 3.6).toFixed(1) }))}>
+                  <BarChart data={windForecast.map(w => ({ ...w, label: w.time ? new Date(w.time).getHours().toString().padStart(2,'0')+':00' : '' }))}>
                     <ChartGrid />
                     <XAxis dataKey="label" tick={CHART_TICK} axisLine={false} tickLine={false} />
                     <YAxis tick={CHART_TICK} axisLine={false} tickLine={false} label={{ value: 'm/s', angle: -90, position: 'insideLeft', style: { fontSize: 10, fill: 'var(--text-tertiary)' }}} />
@@ -259,8 +271,8 @@ export default function WeatherPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="p-3 bg-[var(--bg-tertiary)] rounded-lg">
                 <div className="text-[10px] text-[var(--text-tertiary)] uppercase">{t('weather.epaAqi', 'EPA AQI')}</div>
-                <div className="text-xl font-bold mt-1" style={{ color: aqiCat.color }}>{aqi}</div>
-                <div className="text-[10px] text-[var(--text-tertiary)]">{t(AQI_LABEL_KEYS[aqiCat.label] ?? '', aqiCat.label)}</div>
+                <div className="text-xl font-bold mt-1" style={{ color: aqiCat != null ? aqiCat.color : 'var(--text-disabled)' }}>{aqi != null ? aqi : '—'}</div>
+                <div className="text-[10px] text-[var(--text-tertiary)]">{aqiCat ? t(AQI_LABEL_KEYS[aqiCat.label] ?? '', aqiCat.label) : t('weather.aqi.acquiring', 'Acquiring sensor data…')}</div>
               </div>
               <div className="p-3 bg-[var(--bg-tertiary)] rounded-lg">
                 <div className="text-[10px] text-[var(--text-tertiary)] uppercase">{t('weather.windEffect', 'Wind Effect')}</div>

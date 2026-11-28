@@ -1,0 +1,266 @@
+{
+  "air_labeled.csv": {
+    "file": "air_labeled.csv",
+    "rows": 1904,
+    "cols": [
+      "ts",
+      "latitude",
+      "longitude",
+      "feature_group",
+      "temperature",
+      "humidity",
+      "wind_speed",
+      "pm25",
+      "pm10",
+      "no2",
+      "so2",
+      "o3",
+      "month",
+      "day_of_year",
+      "day_of_week",
+      "target"
+    ],
+    "missing": {
+      "ts": 0,
+      "latitude": 0,
+      "longitude": 0,
+      "feature_group": 0,
+      "temperature": 0,
+      "humidity": 0,
+      "wind_speed": 0,
+      "pm25": 0,
+      "pm10": 0,
+      "no2": 0,
+      "so2": 0,
+      "o3": 0,
+      "month": 0,
+      "day_of_year": 0,
+      "day_of_week": 0,
+      "target": 0
+    },
+    "duplicates": 0,
+    "sha256": "152c75bcd3706d2a750041546ca46b1311349280e80edc5bf8f73dd84ecf6448",
+    "suitability": {
+      "forecasting": true,
+      "calibration": false,
+      "virtual_sensor_ml": false,
+      "reasons": [
+        "no independent reference instrument metadata"
+      ]
+    }
+  },
+  "nwp_era5.csv": {
+    "file": "nwp_era5.csv",
+    "rows": 17488,
+    "cols": [
+      "date",
+      "latitude",
+      "longitude",
+      "nwp_mean",
+      "nwp_max",
+      "nwp_min"
+    ],
+    "missing": {
+      "date": 0,
+      "latitude": 0,
+      "longitude": 0,
+      "nwp_mean": 0,
+      "nwp_max": 0,
+      "nwp_min": 0
+    },
+    "duplicates": 0,
+    "sha256": "a0b6e77b7b3047f14f12c89f36638f57a061a0de6764243b7b44174b3a7b0b29",
+    "suitability": {
+      "forecasting": false,
+      "calibration": false,
+      "virtual_sensor_ml": false,
+      "reasons": [
+        "no independent reference instrument metadata"
+      ]
+    }
+  },
+  "real_history.csv": {
+    "file": "real_history.csv",
+    "rows": 11648,
+    "cols": [
+      "ts",
+      "latitude",
+      "longitude",
+      "feature_group",
+      "temperature",
+      "temperature_max",
+      "temperature_min",
+      "precipitation",
+      "humidity",
+      "wind_speed",
+      "month",
+      "day_of_year",
+      "day_of_week",
+      "target"
+    ],
+    "missing": {
+      "ts": 0,
+      "latitude": 0,
+      "longitude": 0,
+      "feature_group": 0,
+      "temperature": 0,
+      "temperature_max": 0,
+      "temperature_min": 0,
+      "precipitation": 0,
+      "humidity": 0,
+      "wind_speed": 0,
+      "month": 0,
+      "day_of_year": 0,
+      "day_of_week": 0,
+      "target": 0
+    },
+    "duplicates": 0,
+    "sha256": "3cc1aaefa192582195d1850dd35767276163296ff9580a69b0b820eee6472856",
+    "suitability": {
+      "forecasting": true,
+      "calibration": false,
+      "virtual_sensor_ml": false,
+      "reasons": [
+        "no independent reference instrument metadata"
+      ]
+    }
+  },
+  "real_history_3y.csv": {
+    "file": "real_history_3y.csv",
+    "rows": 17488,
+    "cols": [
+      "ts",
+      "latitude",
+      "longitude",
+      "feature_group",
+      "temperature",
+      "temperature_max",
+      "temperature_min",
+      "precipitation",
+      "humidity",
+      "wind_speed",
+      "month",
+      "day_of_year",
+      "day_of_week",
+      "target"
+    ],
+    "missing": {
+      "ts": 0,
+      "latitude": 0,
+      "longitude": 0,
+      "feature_group": 0,
+      "temperature": 0,
+      "temperature_max": 0,
+      "temperature_min": 0,
+      "precipitation": 0,
+      "humidity": 0,
+      "wind_speed": 0,
+      "month": 0,
+      "day_of_year": 0,
+      "day_of_week": 0,
+      "target": 0
+    },
+    "duplicates": 0,
+    "sha256": "6c76edb1e9eb258d4b3d12f5037f4f76a4c3262fc2f5364e30f38a8ebc8ade7f",
+    "suitability": {
+      "forecasting": true,
+      "calibration": false,
+      "virtual_sensor_ml": false,
+      "reasons": [
+        "no independent reference instrument metadata"
+      ]
+    }
+  },
+  "real_history_5y.csv": {
+    "file": "real_history_5y.csv",
+    "rows": 29168,
+    "cols": [
+      "ts",
+      "latitude",
+      "longitude",
+      "feature_group",
+      "temperature",
+      "temperature_max",
+      "temperature_min",
+      "precipitation",
+      "humidity",
+      "wind_speed",
+      "month",
+      "day_of_year",
+      "day_of_week",
+      "target"
+    ],
+    "missing": {
+      "ts": 0,
+      "latitude": 0,
+      "longitude": 0,
+      "feature_group": 0,
+      "temperature": 0,
+      "temperature_max": 0,
+      "temperature_min": 0,
+      "precipitation": 0,
+      "humidity": 0,
+      "wind_speed": 0,
+      "month": 0,
+      "day_of_year": 0,
+      "day_of_week": 0,
+      "target": 0
+    },
+    "duplicates": 0,
+    "sha256": "bc1fbf7eff167ff2ba55e9ecbcd1136438350ff0de17654da73792ab1860b543",
+    "suitability": {
+      "forecasting": true,
+      "calibration": false,
+      "virtual_sensor_ml": false,
+      "reasons": [
+        "no independent reference instrument metadata"
+      ]
+    }
+  },
+  "real_labeled.csv": {
+    "file": "real_labeled.csv",
+    "rows": 1888,
+    "cols": [
+      "ts",
+      "latitude",
+      "longitude",
+      "feature_group",
+      "temperature",
+      "temperature_max",
+      "temperature_min",
+      "precipitation",
+      "humidity",
+      "wind_speed",
+      "month",
+      "day_of_year",
+      "day_of_week",
+      "target"
+    ],
+    "missing": {
+      "ts": 0,
+      "latitude": 0,
+      "longitude": 0,
+      "feature_group": 0,
+      "temperature": 0,
+      "temperature_max": 0,
+      "temperature_min": 0,
+      "precipitation": 0,
+      "humidity": 0,
+      "wind_speed": 0,
+      "month": 0,
+      "day_of_year": 0,
+      "day_of_week": 0,
+      "target": 0
+    },
+    "duplicates": 0,
+    "sha256": "b972ee429bed68ceb1dc767914b2725f678aac07ce2ea17870bce166bd2ca0de",
+    "suitability": {
+      "forecasting": true,
+      "calibration": false,
+      "virtual_sensor_ml": false,
+      "reasons": [
+        "no independent reference instrument metadata"
+      ]
+    }
+  }
+}

@@ -5,23 +5,35 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const { validateSensorData } = require('../middleware/validator');
+const { validate, z } = require('../middleware/validate');
 const logger = require('../utils/logger');
 const rateLimiter = require('../middleware/rate-limiter');
 const { sanitizeInput } = require('../middleware/sanitize');
 const { sendError } = require('../middleware/error-handler');
+const { invalidateCache } = require('../middleware/api-cache');
+const { requireRole } = require('../middleware/rbac');
 
 // Apply rate limiting to all persistence routes (40 requests per minute)
 router.use(rateLimiter(60000, 40));
 router.use(sanitizeInput);
 
+// Zod replacement for the hand-rolled middleware/validator.js (deleted).
+// .passthrough() preserves unknown fields since validate() replaces req.body.
+const sensorReadingSchema = z.object({
+  device: z.string().min(3).optional(),
+  timestamp: z.union([z.number(), z.string()]).optional(),
+  sensors: z.record(z.string(), z.coerce.number()),
+}).passthrough();
+
 // POST /api/persistence/rules - Save automation rules to DB (with organization)
-router.post('/rules', async (req, res) => {
+// Organization comes from server-side tenant context, never the request body.
+router.post('/rules', requireRole('admin', 'supervisor'), async (req, res) => {
   try {
-    const { rules, organizationId } = req.body;
+    const { rules } = req.body;
+    const organizationId = req.orgId || 'default';
     
     if (!Array.isArray(rules)) {
-      return res.status(400).json({ error: 'rules array required' });
+      return sendError(res, Object.assign(new Error('rules array required'), { code: 'VALIDATION_ERROR' }), 400);
     }
     
     // Save each rule to database with organization context
@@ -69,14 +81,14 @@ router.get('/rules', async (req, res) => {
     res.json(parsedRules.length > 0 ? parsedRules : []);
   } catch (error) {
     logger.error('Error loading rules', { error: error.message });
-    res.json([]);
+    sendError(res, error, 503);
   }
 });
 
 // POST /api/persistence/readings - Save sensor reading
 // Routes through the canonical ingestion pipeline (DB + MQTT re-publish +
 // automation + anomaly alerts) so no ingest path bypasses the shared logic.
-router.post('/readings', validateSensorData, async (req, res) => {
+router.post('/readings', validate(sensorReadingSchema), async (req, res) => {
   try {
     const ingestReading = req.app.get('ingestReading');
     if (ingestReading) {
@@ -84,12 +96,16 @@ router.post('/readings', validateSensorData, async (req, res) => {
         device: req.body.device || 'http-device',
         timestamp: req.body.timestamp || Date.now(),
         sensors: req.body.sensors,
+        provenance: req.body.provenance,
+        source: req.body.source,
         _source: 'http',
       });
     } else {
       // Fallback when not running inside the main server (e.g. tests)
       await db.saveSensorReading(req.body);
     }
+    try { invalidateCache('GET:/api/sensors'); } catch { /* best-effort */ }
+    try { invalidateCache('GET:/api/readings'); } catch { /* best-effort */ }
     logger.info('Sensor reading saved', { device: req.body.device });
     // Audit log (best-effort, non-blocking)
     db.logAuditEvent({
@@ -103,7 +119,7 @@ router.post('/readings', validateSensorData, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     logger.error('Error saving reading', { error: error.message });
-    res.status(500).json({ success: false });
+    sendError(res, error, 500);
   }
 });
 
@@ -145,7 +161,7 @@ router.get('/readings', async (req, res) => {
     }
   } catch (error) {
     logger.error('Error loading readings', { error: error.message });
-    res.json([]);
+    sendError(res, error, 503);
   }
 });
 

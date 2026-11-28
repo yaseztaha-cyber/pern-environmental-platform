@@ -4,6 +4,7 @@ import { SensorCarousel3D } from "../three/SensorCarousel3D";
 import { virtualSensors, virtualSensorFusions } from "../../data/content";
 import { AnimatedGauge } from "../ui/AnimatedGauge";
 import { GlassCard } from "../ui/GlassCard";
+import { LazyMount } from "../ui/LazyMount";
 import { SectionHeader } from "../ui/SectionHeader";
 import { SectionReveal } from "../ui/SectionReveal";
 import { cn } from "../../utils/cn";
@@ -98,7 +99,9 @@ export function Sensors() {
         </SectionReveal>
 
         <SectionReveal delay={0.1}>
-          <SensorCarousel3D />
+          <LazyMount fallbackHeight={520}>
+            <SensorCarousel3D />
+          </LazyMount>
         </SectionReveal>
 
         <SectionReveal delay={0.15} className="mt-16">

@@ -33,9 +33,18 @@ function _buildFeatures(reading) {
 }
 
 function _fetchConfidence(sourceType, reading) {
+  // B6: the learned model is location-conditioned (latitude/longitude are
+  // site-identity features). Sending invented defaults for a coordinate-less
+  // reading would fabricate the location — fail instead so the caller falls
+  // back to the heuristic trust engine.
+  const lat = Number(reading?.latitude);
+  const lng = Number(reading?.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    throw new Error('reading has no coordinates — AI confidence skipped');
+  }
   const body = {
-    latitude: Number(reading?.latitude) || 30.0,
-    longitude: Number(reading?.longitude) || 31.0,
+    latitude: lat,
+    longitude: lng,
     feature_group: _featureGroup(sourceType),
     features: _buildFeatures(reading),
     ts: reading?.timestamp ? new Date(reading.timestamp).toISOString() : undefined,
