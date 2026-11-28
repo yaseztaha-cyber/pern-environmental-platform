@@ -102,7 +102,11 @@ async function runMigrations(pool) {
 async function getMigrationStatus(pool) {
   const client = await pool.connect();
   try {
-    await ensureRegistry(client);
+    const regCheck = await client.query(`SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'schema_migrations') AS exists`);
+    if (!regCheck.rows[0].exists) {
+      const migrations = listMigrations();
+      return migrations.map(m => ({ version: m.version, name: m.name, file: m.file, checksum: m.checksum, status: 'pending', appliedAt: null, executionMs: null, checksumMatch: true, registryState: 'not_initialized' }));
+    }
     const migrations = listMigrations();
     const { rows: applied } = await client.query('SELECT version, name, checksum, applied_at, execution_ms FROM schema_migrations ORDER BY version');
     const appliedMap = new Map(applied.map(r => [r.version, r]));
@@ -124,16 +128,27 @@ async function getMigrationStatus(pool) {
 async function verifySchema(pool) {
   const client = await pool.connect();
   try {
-    const { rows } = await client.query(`
-      SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name
-    `);
-    return rows.map(r => r.table_name);
+    const regCheck = await client.query(`SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'schema_migrations') AS exists`);
+    if (!regCheck.rows[0].exists) {
+      return { registryState: 'not_initialized', tables: [], columns: {}, indexes: {} };
+    }
+    const { rows: tables } = await client.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`);
+    const columns = {};
+    for (const t of tables) {
+      const { rows: cols } = await client.query(`SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_name = $1 ORDER BY ordinal_position`, [t.table_name]);
+      columns[t.table_name] = cols;
+    }
+    const { rows: indexes } = await client.query(`SELECT tablename, indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY tablename, indexname`);
+    return { registryState: 'initialized', tables: tables.map(r => r.table_name), columns, indexes: indexes.map(r => ({ table: r.tablename, name: r.indexname, def: r.indexdef })) };
   } finally {
     client.release();
   }
 }
 
-async function baselineAdopt(pool) {
+async function baselineAdopt(pool, version, confirmExisting) {
+  if (!version) throw new Error('Baseline version is required (e.g., --version=0001)');
+  if (!confirmExisting) throw new Error('Must confirm existing schema with --confirm-existing-schema flag');
+
   const client = await pool.connect();
   let lockAcquired = false;
   try {
@@ -141,32 +156,41 @@ async function baselineAdopt(pool) {
     lockAcquired = true;
     await ensureRegistry(client);
 
-    // Check if any migrations are already applied
     const { rows } = await client.query('SELECT COUNT(*) as count FROM schema_migrations');
     if (parseInt(rows[0].count) > 0) {
-      throw new Error('Baseline already adopted â€” schema_migrations has entries');
+      throw new Error('Baseline already adopted — schema_migrations has entries');
     }
 
-    // Record all existing migrations as applied (baseline adoption)
     const migrations = listMigrations();
-    for (const m of migrations) {
-      await client.query(
-        'INSERT INTO schema_migrations (version, name, checksum, execution_ms) VALUES ($1, $2, $3, $4)',
-        [m.version, m.name, m.checksum, 0]
-      );
+    const targetIdx = migrations.findIndex(m => m.version === version);
+    if (targetIdx === -1) throw new Error('Migration version ' + version + ' not found');
+    const targetMigrations = migrations.slice(0, targetIdx + 1);
+
+    // Reject empty database
+    const { rows: tableRows } = await client.query(`SELECT COUNT(*) as count FROM information_schema.tables WHERE table_schema = 'public' AND table_name != 'schema_migrations'`);
+    if (parseInt(tableRows[0].count) === 0) {
+      throw new Error('Cannot adopt baseline on an empty database — use migrate instead');
     }
-    console.log(`[Migrate] Baseline adopted: ${migrations.length} migrations recorded`);
-    return { adopted: migrations.length };
+
+    for (const m of targetMigrations) {
+      await client.query('INSERT INTO schema_migrations (version, name, checksum, execution_ms) VALUES ($1, $2, $3, $4)', [m.version, m.name, m.checksum, 0]);
+    }
+    console.log('[Migrate] Baseline adopted: ' + targetMigrations.length + ' migrations recorded (through ' + version + ')');
+    return { adopted: targetMigrations.length, version };
   } finally {
     if (lockAcquired) await releaseLock(client);
     client.release();
   }
 }
 
-// CLI interface
 async function main() {
   const command = process.argv[2] || 'status';
-  const connectionString = process.env.DATABASE_URL || 'postgresql://pern:pern_secret@localhost:5432/pern_db';
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    console.error('[Migrate] ERROR: DATABASE_URL environment variable is required');
+    console.error('[Migrate] Set it in pern-backend/.env or as an environment variable');
+    process.exit(1);
+  }
   const pool = new Pool({ connectionString });
 
   try {
@@ -179,12 +203,15 @@ async function main() {
       console.log('[Migrate] Status:');
       status.forEach(s => console.log(`  ${s.version} ${s.name}: ${s.status}${s.checksumMatch ? '' : ' (CHECKSUM MISMATCH)'}`));
     } else if (command === 'verify') {
-      const tables = await verifySchema(pool);
-      console.log('[Migrate] Tables in database:', tables.length);
-      tables.forEach(t => console.log('  ' + t));
+      const result = await verifySchema(pool);
+      console.log('[Migrate] Registry state:', result.registryState);
+      console.log('[Migrate] Tables in database:', result.tables.length);
+      result.tables.forEach(t => console.log('  ' + t));
     } else if (command === 'baseline') {
-      const result = await baselineAdopt(pool);
-      console.log('[Migrate] Baseline adopted:', result.adopted, 'migrations');
+      const version = process.argv.find(a => a.startsWith('--version='))?.split('=')[1];
+      const confirm = process.argv.includes('--confirm-existing-schema');
+      const result = await baselineAdopt(pool, version, confirm);
+      console.log('[Migrate] Baseline adopted:', result.adopted, 'migrations (through', result.version + ')');
     } else {
       console.log('Usage: node migrate.js [migrate|status|verify|baseline]');
     }
